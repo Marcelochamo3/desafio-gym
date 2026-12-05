@@ -1481,3 +1481,11 @@ textarea:focus {
   margin: -6px 0;
   flex-shrink: 0;
 }
+
+.ig-btn-logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  background: transparent;
+  flex-shrink: 0;
+}
