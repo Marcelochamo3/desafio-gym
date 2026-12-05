@@ -1668,7 +1668,7 @@
       return;
     }
     unlockTimerAudio();
-    btn.textContent = "Pausar";
+    btn.textContent = "Parar";
     timerInterval = setInterval(() => {
       if (timerSeconds > 0) {
         timerSeconds -= 1;
@@ -2427,15 +2427,6 @@
   });
 
   document.getElementById("btn-timer-toggle").addEventListener("click", toggleTimer);
-  document.getElementById("btn-timer-reset").addEventListener("click", () => {
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-      document.getElementById("btn-timer-toggle").textContent = "Iniciar";
-    }
-    timerSeconds = 60;
-    updateTimerDisplay();
-  });
 
   window.addEventListener("resize", updateStickyBannerOffset);
 
