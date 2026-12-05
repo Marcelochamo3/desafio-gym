@@ -226,6 +226,8 @@
   let profeStudentSearch = "";
   let profeHasSelectedStudent = false;
   let editingExerciseId = null;
+  let activeAdminSection = "alumnos";
+  let selectedCuotasMonth = getCurrentMonthKey();
   let appSettings = loadAppSettings();
 
   function loadAppSettings() {
@@ -350,8 +352,8 @@
     return Boolean(r && r.paidMonth === monthKey);
   }
 
-  function setStudentPaidCurrentMonth(username, isPaid) {
-    if (!username) return;
+  function setStudentPaidForMonth(username, monthKey, isPaid) {
+    if (!username || !monthKey) return;
     const student = users.find((u) => u.username === username && u.role === "alumno");
     let targetRoutine = routinesByStudent[username];
     if (!targetRoutine) {
@@ -362,8 +364,7 @@
         targetRoutine.goal = student.goal || targetRoutine.goal;
       }
     }
-    const monthKey = getCurrentMonthKey();
-    targetRoutine.paidMonth = isPaid ? monthKey : "";
+    const currentMonthKey = getCurrentMonthKey();
     const history = Array.isArray(targetRoutine.paymentHistory)
       ? targetRoutine.paymentHistory.filter((item) => item && item.month !== monthKey)
       : [];
@@ -372,6 +373,10 @@
     }
     history.sort((a, b) => (b.month || "").localeCompare(a.month || ""));
     targetRoutine.paymentHistory = history;
+
+    if (monthKey === currentMonthKey) {
+      targetRoutine.paidMonth = isPaid ? monthKey : "";
+    }
 
     routinesByStudent[username] = targetRoutine;
     if (session && session.role === "alumno" && session.username === username) {
@@ -394,6 +399,10 @@
       ],
       "student_username"
     );
+  }
+
+  function setStudentPaidCurrentMonth(username, isPaid) {
+    setStudentPaidForMonth(username, getCurrentMonthKey(), isPaid);
   }
 
   // Temporizador de descanso
@@ -672,6 +681,16 @@
     const appFooter = document.getElementById("app-footer");
     if (appFooter) {
       appFooter.style.display = role === "alumno" ? "" : "none";
+    }
+    const adminMenuBtn = document.getElementById("btn-admin-menu");
+    const adminDrawer = document.getElementById("admin-nav-drawer");
+    if (adminMenuBtn) {
+      adminMenuBtn.style.display = role === "admin" ? "inline-flex" : "none";
+      adminMenuBtn.classList.remove("open");
+      adminMenuBtn.setAttribute("aria-expanded", "false");
+    }
+    if (adminDrawer) {
+      adminDrawer.classList.remove("open");
     }
     renderAll();
   }
@@ -1023,11 +1042,90 @@
       .join("");
   }
 
+  function applyAdminSectionVisibility() {
+    document.querySelectorAll("[data-admin-panel]").forEach((panel) => {
+      const key = panel.dataset.adminPanel;
+      panel.style.display = activeAdminSection === "all" || activeAdminSection === key ? "" : "none";
+    });
+    document.querySelectorAll("[data-admin-section]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.adminSection === activeAdminSection);
+    });
+  }
+
+  function renderAdminCuotasReport(allAlumnos) {
+    const monthInput = document.getElementById("admin-cuotas-month");
+    const paidCountEl = document.getElementById("admin-cuotas-paid-count");
+    const pendingCountEl = document.getElementById("admin-cuotas-pending-count");
+    const paidListEl = document.getElementById("admin-cuotas-paid-list");
+    const pendingListEl = document.getElementById("admin-cuotas-pending-list");
+    if (!paidListEl || !pendingListEl) return;
+
+    const monthKey = selectedCuotasMonth || getCurrentMonthKey();
+    if (monthInput && monthInput.value !== monthKey) {
+      monthInput.value = monthKey;
+    }
+
+    const paidRows = [];
+    const pendingRows = [];
+    allAlumnos.forEach((a) => {
+      const history = getStudentPaymentHistory(a.username);
+      const record = history.find((h) => h.month === monthKey);
+      if (record) {
+        paidRows.push({ user: a, paidAt: record.paidAt || "" });
+      } else {
+        pendingRows.push({ user: a });
+      }
+    });
+
+    if (paidCountEl) paidCountEl.textContent = `${paidRows.length} Pagaron`;
+    if (pendingCountEl) pendingCountEl.textContent = `${pendingRows.length} Faltan`;
+
+    paidListEl.innerHTML = paidRows.length
+      ? paidRows
+          .map(
+            ({ user, paidAt }) => `
+          <div class="payment-history-row">
+            <div>
+              <strong>${escapeHtml(user.fullName || user.username)}</strong>
+              <span class="payment-history-meta"> · DNI ${escapeHtml(user.username)}${paidAt ? ` · ${escapeHtml(formatShortDate(paidAt))}` : ""}</span>
+            </div>
+            <label class="paid-check-label">
+              <input type="checkbox" data-toggle-paid-month="${escapeHtml(user.username)}" data-month-key="${escapeHtml(monthKey)}" checked />
+              <span>Pagado</span>
+            </label>
+          </div>
+        `
+          )
+          .join("")
+      : `<div class="empty-state">Ningún alumno registró pago en ${escapeHtml(formatMonthLabel(monthKey))}.</div>`;
+
+    pendingListEl.innerHTML = pendingRows.length
+      ? pendingRows
+          .map(
+            ({ user }) => `
+          <div class="payment-history-row">
+            <div>
+              <strong>${escapeHtml(user.fullName || user.username)}</strong>
+              <span class="payment-history-meta"> · DNI ${escapeHtml(user.username)}</span>
+            </div>
+            <label class="paid-check-label">
+              <input type="checkbox" data-toggle-paid-month="${escapeHtml(user.username)}" data-month-key="${escapeHtml(monthKey)}" />
+              <span>Tildar pagado</span>
+            </label>
+          </div>
+        `
+          )
+          .join("")
+      : `<div class="empty-state">¡Todos los alumnos pagaron ${escapeHtml(formatMonthLabel(monthKey))}!</div>`;
+  }
+
   function renderAdminView() {
     if (!adminProfesList || !adminStudentsList) return;
+    applyAdminSectionVisibility();
     const profes = users.filter((u) => u.role === "profe");
     const allAlumnos = users.filter((u) => u.role === "alumno");
     const alumnos = allAlumnos.filter((u) => matchesStudentQuery(u, adminStudentSearch));
+    renderAdminCuotasReport(allAlumnos);
 
     const toggleEl = document.getElementById("toggle-admin-cuota-alert");
     const toggleLabelEl = document.getElementById("toggle-admin-cuota-label");
@@ -1606,7 +1704,48 @@
     });
   }
 
+  const btnAdminMenu = document.getElementById("btn-admin-menu");
+  const adminDrawer = document.getElementById("admin-nav-drawer");
+  if (btnAdminMenu && adminDrawer) {
+    btnAdminMenu.addEventListener("click", () => {
+      const isOpen = adminDrawer.classList.toggle("open");
+      btnAdminMenu.classList.toggle("open", isOpen);
+      btnAdminMenu.setAttribute("aria-expanded", String(isOpen));
+    });
+    adminDrawer.addEventListener("click", (e) => {
+      const item = e.target.closest("[data-admin-section]");
+      if (!item) return;
+      activeAdminSection = item.dataset.adminSection;
+      adminDrawer.classList.remove("open");
+      btnAdminMenu.classList.remove("open");
+      btnAdminMenu.setAttribute("aria-expanded", "false");
+      renderAdminView();
+    });
+  }
+
+  const adminCuotasMonthInput = document.getElementById("admin-cuotas-month");
+  if (adminCuotasMonthInput) {
+    adminCuotasMonthInput.addEventListener("change", (e) => {
+      selectedCuotasMonth = e.target.value || getCurrentMonthKey();
+      renderAdminView();
+    });
+  }
+
   document.addEventListener("change", (e) => {
+    const paidMonthInput = e.target.closest("[data-toggle-paid-month]");
+    if (paidMonthInput) {
+      const username = paidMonthInput.dataset.togglePaidMonth;
+      const monthKey = paidMonthInput.dataset.monthKey || getCurrentMonthKey();
+      setStudentPaidForMonth(username, monthKey, paidMonthInput.checked);
+      renderAll();
+      showToast(
+        paidMonthInput.checked
+          ? `Pago de ${formatMonthLabel(monthKey)} registrado`
+          : `Pago de ${formatMonthLabel(monthKey)} quitado`
+      );
+      return;
+    }
+
     const paidInput = e.target.closest("[data-toggle-paid]");
     if (paidInput) {
       const username = paidInput.dataset.togglePaid;

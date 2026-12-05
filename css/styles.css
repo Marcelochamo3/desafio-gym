@@ -1534,3 +1534,110 @@ textarea:focus {
   background: transparent;
   flex-shrink: 0;
 }
+
+/* Admin Hamburger Menu & Cuotas Split */
+.hamburger-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.hamburger-btn:hover,
+.hamburger-btn.open {
+  border-color: var(--magenta);
+  background: var(--magenta-soft);
+}
+
+.hamburger-btn span {
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: #fff;
+  border-radius: 2px;
+}
+
+.admin-nav-drawer {
+  display: none;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 16px 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-nav-drawer.open {
+  display: flex;
+}
+
+.admin-nav-item {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.admin-nav-item:hover {
+  border-color: var(--cyan);
+}
+
+.admin-nav-item.active {
+  background: var(--magenta-soft);
+  border-color: var(--magenta);
+  color: #fff;
+}
+
+.month-picker-input {
+  width: auto !important;
+  padding: 7px 10px !important;
+  font-size: 0.86rem !important;
+}
+
+.cuotas-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.cuotas-col {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cuotas-col-title {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.cuotas-col-pending {
+  color: #ff5ab2;
+}
+
+.cuotas-col-paid {
+  color: var(--lime);
+}
+
+@media (max-width: 760px) {
+  .cuotas-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
