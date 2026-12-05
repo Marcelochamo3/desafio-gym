@@ -1840,15 +1840,14 @@
     });
   }
 
-  const btnProfeDoneInputs = document.getElementById("btn-profe-done-inputs");
-  if (btnProfeDoneInputs) {
-    btnProfeDoneInputs.addEventListener("click", () => {
-      if (document.activeElement && typeof document.activeElement.blur === "function") {
-        document.activeElement.blur();
-      }
-      showToast("Datos guardados");
-    });
-  }
+  document.addEventListener("touchstart", (e) => {
+    const active = document.activeElement;
+    if (!active) return;
+    const isField = active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT";
+    if (isField && !e.target.closest("input, textarea, select, button, label")) {
+      active.blur();
+    }
+  }, { passive: true });
   inputDayLabel.addEventListener("input", (e) => {
     if (routine.days[activeDayIndex]) {
       routine.days[activeDayIndex].label = e.target.value;
