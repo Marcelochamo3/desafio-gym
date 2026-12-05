@@ -928,6 +928,25 @@ textarea:focus {
 .workout-card.completed {
   border-color: rgba(158, 230, 0, 0.55);
   background: rgba(158, 230, 0, 0.05);
+  padding: 10px 14px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.workout-card.completed .workout-left {
+  align-items: center;
+}
+
+.workout-card.completed .badge,
+.workout-card.completed .workout-specs,
+.workout-card.completed .workout-note,
+.workout-card.completed .workout-right {
+  display: none;
+}
+
+.workout-card.completed .workout-info h3 {
+  margin: 0;
+  font-size: 0.96rem;
 }
 
 .workout-left {
