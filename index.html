@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=42" />
+  <link rel="stylesheet" href="./css/styles.css?v=43" />
 </head>
 
 <body>
@@ -757,11 +757,28 @@
     </div>
   </div>
 
+  <!-- Modal Notificación Grande (Solo Alumno al iniciar) -->
+  <div id="modal-student-notif" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-cyan">AVISO DEL GIMNASIO</span>
+          <h3 id="modal-notif-title">Aviso</h3>
+        </div>
+        <button class="modal-close" type="button" id="btn-close-student-notif-x" aria-label="Cerrar">&times;</button>
+      </div>
+      <p id="modal-notif-msg" class="modal-desc" style="font-size: 1.05rem; color: #fff; white-space: pre-line; line-height: 1.5;"></p>
+      <div class="modal-foot">
+        <button id="btn-close-student-notif" type="button" class="btn btn-cyan">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=42"></script>
-  <script src="./js/app.js?v=42"></script>
+  <script src="./js/exercises.js?v=43"></script>
+  <script src="./js/app.js?v=43"></script>
 </body>
 
 </html>

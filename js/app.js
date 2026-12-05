@@ -1402,6 +1402,15 @@
 
     if (hasNotif && session && session.role === "alumno") {
       triggerPhoneNotification(notif);
+      const modalNotif = document.getElementById("modal-student-notif");
+      if (modalNotif && localStorage.getItem(DISMISSED_NOTIF_KEY) !== notif.id) {
+        document.getElementById("modal-notif-title").textContent = notif.title || "Aviso de Desafío Gimnasio";
+        document.getElementById("modal-notif-msg").textContent = notif.message;
+        modalNotif.classList.add("open");
+        modalNotif.setAttribute("aria-hidden", "false");
+      }
+    } else {
+      closeModal("modal-student-notif");
     }
   }
 
@@ -2395,6 +2404,19 @@
       }
     });
   }
+
+  function dismissStudentNotifModal() {
+    if (appSettings.activeNotification && appSettings.activeNotification.id) {
+      localStorage.setItem(DISMISSED_NOTIF_KEY, appSettings.activeNotification.id);
+    }
+    closeModal("modal-student-notif");
+  }
+
+  const btnCloseStudentNotif = document.getElementById("btn-close-student-notif");
+  if (btnCloseStudentNotif) btnCloseStudentNotif.addEventListener("click", dismissStudentNotifModal);
+
+  const btnCloseStudentNotifX = document.getElementById("btn-close-student-notif-x");
+  if (btnCloseStudentNotifX) btnCloseStudentNotifX.addEventListener("click", dismissStudentNotifModal);
 
   // Init
   updateTimerDisplay();
