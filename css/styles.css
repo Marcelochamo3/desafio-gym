@@ -316,6 +316,7 @@ a {
 }
 
 .header-inner {
+  position: relative;
   max-width: 1240px;
   margin: 0 auto;
   padding: 10px 16px;
@@ -1568,11 +1569,19 @@ textarea:focus {
 
 .admin-nav-drawer {
   display: none;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 0 16px 12px;
-  gap: 8px;
-  flex-wrap: wrap;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 16px;
+  width: min(320px, calc(100vw - 32px));
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(18, 18, 24, 0.98);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  z-index: 60;
 }
 
 .admin-nav-drawer.open {
@@ -1580,24 +1589,31 @@ textarea:focus {
 }
 
 .admin-nav-item {
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.03);
   color: var(--text);
-  padding: 8px 14px;
-  border-radius: 10px;
-  font-size: 0.86rem;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
 .admin-nav-item:hover {
+  background: var(--surface-3);
   border-color: var(--cyan);
+  transform: translateX(2px);
 }
 
 .admin-nav-item.active {
   background: var(--magenta-soft);
-  border-color: var(--magenta);
+  border-color: rgba(230, 0, 126, 0.65);
   color: #fff;
 }
 
