@@ -1369,3 +1369,34 @@ textarea:focus {
 .attendance-fill {
   background: linear-gradient(90deg, var(--lime), var(--cyan));
 }
+
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.pwd-toggle-btn {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 6px;
+  transition: color 0.15s ease;
+}
+
+.pwd-toggle-btn:hover,
+.pwd-toggle-btn.is-visible {
+  color: var(--cyan);
+}

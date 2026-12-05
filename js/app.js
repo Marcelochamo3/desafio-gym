@@ -1215,6 +1215,17 @@
   });
 
   document.addEventListener("click", (e) => {
+    const pwdBtn = e.target.closest("[data-toggle-pwd]");
+    if (pwdBtn) {
+      const targetInput = document.getElementById(pwdBtn.dataset.togglePwd);
+      if (targetInput) {
+        const show = targetInput.type === "password";
+        targetInput.type = show ? "text" : "password";
+        pwdBtn.classList.toggle("is-visible", show);
+      }
+      return;
+    }
+
     const addBtn = e.target.closest("[data-add]");
     if (addBtn) {
       const ex = getExerciseById(addBtn.dataset.add);
