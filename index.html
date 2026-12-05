@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=43" />
+  <link rel="stylesheet" href="./css/styles.css?v=44" />
 </head>
 
 <body>
@@ -757,19 +757,20 @@
     </div>
   </div>
 
-  <!-- Modal Notificación Grande (Solo Alumno al iniciar) -->
+  <!-- Modal Notificación Grande (Solo Alumno al iniciar, una sola vez) -->
   <div id="modal-student-notif" class="modal-backdrop" aria-hidden="true">
-    <div class="modal-card">
+    <div class="modal-card modal-notif-card">
       <div class="modal-head">
         <div>
           <span class="badge badge-cyan">AVISO DEL GIMNASIO</span>
-          <h3 id="modal-notif-title">Aviso</h3>
+          <h3 id="modal-notif-title" class="modal-notif-title">Aviso</h3>
         </div>
         <button class="modal-close" type="button" id="btn-close-student-notif-x" aria-label="Cerrar">&times;</button>
       </div>
-      <p id="modal-notif-msg" class="modal-desc" style="font-size: 1.05rem; color: #fff; white-space: pre-line; line-height: 1.5;"></p>
-      <div class="modal-foot">
-        <button id="btn-close-student-notif" type="button" class="btn btn-cyan">Cerrar</button>
+      <p id="modal-notif-msg" class="modal-notif-msg"></p>
+      <div class="modal-notif-bottom">
+        <img src="./assets/logo-desafio.jpg" alt="Desafío Gimnasio" class="modal-notif-logo" />
+        <button id="btn-close-student-notif" type="button" class="btn btn-cyan modal-notif-close-btn">Cerrar</button>
       </div>
     </div>
   </div>
@@ -777,8 +778,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=43"></script>
-  <script src="./js/app.js?v=43"></script>
+  <script src="./js/exercises.js?v=44"></script>
+  <script src="./js/app.js?v=44"></script>
 </body>
 
 </html>

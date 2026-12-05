@@ -1404,6 +1404,7 @@
       triggerPhoneNotification(notif);
       const modalNotif = document.getElementById("modal-student-notif");
       if (modalNotif && localStorage.getItem(DISMISSED_NOTIF_KEY) !== notif.id) {
+        localStorage.setItem(DISMISSED_NOTIF_KEY, notif.id);
         document.getElementById("modal-notif-title").textContent = notif.title || "Aviso de Desafío Gimnasio";
         document.getElementById("modal-notif-msg").textContent = notif.message;
         modalNotif.classList.add("open");
