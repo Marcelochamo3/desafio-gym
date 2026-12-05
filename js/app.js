@@ -6,8 +6,9 @@
   const SESSION_KEY = "desafio_gym_session_v1";
 
   const DEFAULT_USERS = [
-    { username: "profe", password: "1234", role: "profe", fullName: "Staff Desafío", phone: "", goal: "" },
-    { username: "alumno", password: "1234", role: "alumno", fullName: "Lucas Fernández", phone: "", goal: "Hipertrofia & Masa Muscular" }
+    { username: "quinta", password: "cascarilla", role: "admin", fullName: "Administrador Desafío", dni: "" },
+    { username: "30111222", password: "30111222", role: "profe", fullName: "Staff Desafío", dni: "30111222", phone: "", goal: "" },
+    { username: "40111222", password: "40111222", role: "alumno", fullName: "Lucas Fernández", dni: "40111222", phone: "", goal: "Hipertrofia & Masa Muscular" }
   ];
 
   const MUSCLE_BADGE = {
@@ -98,10 +99,6 @@
   const authStepRole = document.getElementById("auth-step-role");
   const authStepForm = document.getElementById("auth-step-form");
   const authRolePill = document.getElementById("auth-role-pill");
-  const tabLogin = document.getElementById("tab-login");
-  const tabRegister = document.getElementById("tab-register");
-  const fieldFullname = document.getElementById("field-fullname");
-  const authFullname = document.getElementById("auth-fullname");
   const authUsername = document.getElementById("auth-username");
   const authPassword = document.getElementById("auth-password");
   const authError = document.getElementById("auth-error");
@@ -110,8 +107,11 @@
   const headerUserLabel = document.getElementById("header-user-label");
   const headerRoleBadge = document.getElementById("header-role-badge");
 
+  const viewAdmin = document.getElementById("view-admin");
   const viewProfe = document.getElementById("view-profe");
   const viewAlumno = document.getElementById("view-alumno");
+  const adminProfesList = document.getElementById("admin-profes-list");
+  const adminStudentsList = document.getElementById("admin-students-list");
 
   const inputStudentName = document.getElementById("input-student-name");
   const inputStudentPhone = document.getElementById("input-student-phone");
@@ -133,7 +133,14 @@
     try {
       const raw = localStorage.getItem(USERS_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // Asegurar que exista la cuenta de administrador quinta
+        if (!parsed.some((u) => u.role === "admin" && u.username === "quinta")) {
+          parsed.unshift(DEFAULT_USERS[0]);
+          localStorage.setItem(USERS_KEY, JSON.stringify(parsed));
+        }
+        return parsed;
+      }
     } catch {
       // fallback
     }
@@ -267,6 +274,7 @@
 
   function setRole(role) {
     activeRole = role;
+    viewAdmin.classList.toggle("active", role === "admin");
     viewProfe.classList.toggle("active", role === "profe");
     viewAlumno.classList.toggle("active", role === "alumno");
     renderAll();
@@ -276,13 +284,19 @@
     authScreen.classList.remove("active");
     appShell.style.display = "flex";
     headerUserLabel.textContent = user.fullName || user.username;
-    headerRoleBadge.textContent = user.role === "profe" ? "ENTRENADOR" : "ALUMNO";
-    headerRoleBadge.className = `badge ${user.role === "profe" ? "badge-cyan" : "badge-lime"}`;
+    const badgeMap = {
+      admin: { text: "ADMINISTRADOR", cls: "badge-magenta" },
+      profe: { text: "ENTRENADOR", cls: "badge-cyan" },
+      alumno: { text: "ALUMNO", cls: "badge-lime" }
+    };
+    const b = badgeMap[user.role] || badgeMap.alumno;
+    headerRoleBadge.textContent = b.text;
+    headerRoleBadge.className = `badge ${b.cls}`;
 
     if (user.role === "profe") {
       selectStudentForBuilder(selectedStudentUsername);
       routine.coachName = user.fullName || routine.coachName;
-    } else if (!window.location.hash.startsWith("#rutina=")) {
+    } else if (user.role === "alumno" && !window.location.hash.startsWith("#rutina=")) {
       if (routinesByStudent[user.username]) {
         routine = routinesByStudent[user.username];
       } else {
@@ -292,7 +306,7 @@
         routine.goal = user.goal || routine.goal;
       }
     }
-    saveRoutine();
+    if (user.role !== "admin") saveRoutine();
     setRole(user.role);
   }
 
@@ -331,23 +345,19 @@
     selectedAuthRole = role;
     authStepRole.classList.remove("active");
     authStepForm.classList.add("active");
-    authRolePill.textContent = role === "profe" ? "PROFESOR" : "ALUMNO";
-    authRolePill.className = `badge ${role === "profe" ? "badge-cyan" : "badge-lime"}`;
-    btnAuthSubmit.className = `btn ${role === "profe" ? "btn-cyan" : "btn-lime"}`;
-    const demoUser = role === "profe" ? "profe" : "alumno";
-    authDemoHint.innerHTML = `Acceso rápido de prueba: usuario <strong>${demoUser}</strong> / clave <strong>1234</strong>`;
+    const roleCfg = {
+      profe: { pill: "ENTRENADOR", badge: "badge-cyan", btn: "btn-cyan", hint: "Por defecto: usuario y clave son tu <strong>DNI</strong> (ej. 30111222)." },
+      alumno: { pill: "ALUMNO", badge: "badge-lime", btn: "btn-lime", hint: "Por defecto: usuario y clave son tu <strong>DNI</strong> (ej. 40111222)." },
+      admin: { pill: "ADMINISTRADOR", badge: "badge-magenta", btn: "btn-magenta", hint: "Acceso de administrador configurado." }
+    };
+    const cfg = roleCfg[role] || roleCfg.alumno;
+    authRolePill.textContent = cfg.pill;
+    authRolePill.className = `badge ${cfg.badge}`;
+    btnAuthSubmit.className = `btn ${cfg.btn}`;
+    authDemoHint.innerHTML = cfg.hint;
     authError.textContent = "";
-    setAuthMode("login");
-  }
-
-  function setAuthMode(mode) {
-    authMode = mode;
-    tabLogin.classList.toggle("active", mode === "login");
-    tabRegister.classList.toggle("active", mode === "register");
-    fieldFullname.style.display = mode === "register" ? "flex" : "none";
-    authFullname.required = mode === "register";
-    btnAuthSubmit.textContent = mode === "login" ? "Ingresar" : "Crear cuenta e ingresar";
-    authError.textContent = "";
+    authUsername.value = "";
+    authPassword.value = "";
   }
 
   function syncFormInputs() {
@@ -546,8 +556,57 @@
       .join("");
   }
 
+  function renderAdminView() {
+    if (!adminProfesList || !adminStudentsList) return;
+    const profes = users.filter((u) => u.role === "profe");
+    const alumnos = users.filter((u) => u.role === "alumno");
+
+    document.getElementById("admin-stat-profes").textContent = String(profes.length);
+    document.getElementById("admin-stat-alumnos").textContent = String(alumnos.length);
+
+    adminProfesList.innerHTML = profes.length
+      ? profes
+          .map(
+            (p) => `
+          <div class="student-card">
+            <div class="student-card-top">
+              <h4>${escapeHtml(p.fullName || p.username)}</h4>
+              <span class="badge badge-cyan">ENTRENADOR</span>
+            </div>
+            <div class="student-card-meta">
+              <span>DNI / Usuario: <strong>${escapeHtml(p.username)}</strong></span>
+              <span>Clave actual: <strong>${escapeHtml(p.password)}</strong></span>
+            </div>
+          </div>
+        `
+          )
+          .join("")
+      : `<div class="empty-state">Todavía no agregaste profesores.</div>`;
+
+    adminStudentsList.innerHTML = alumnos.length
+      ? alumnos
+          .map(
+            (a) => `
+          <div class="student-card">
+            <div class="student-card-top">
+              <h4>${escapeHtml(a.fullName || a.username)}</h4>
+              <span class="badge badge-lime">ALUMNO</span>
+            </div>
+            <div class="student-card-meta">
+              <span>DNI / Usuario: <strong>${escapeHtml(a.username)}</strong></span>
+              <span>Clave actual: <strong>${escapeHtml(a.password)}</strong></span>
+              <span>Objetivo: ${escapeHtml(a.goal || "Personalizado")}</span>
+            </div>
+          </div>
+        `
+          )
+          .join("")
+      : `<div class="empty-state">Todavía no hay alumnos registrados.</div>`;
+  }
+
   function renderAll() {
     syncFormInputs();
+    renderAdminView();
     renderStudentsList();
     renderStats();
     renderLibrary();
@@ -701,13 +760,17 @@
     authError.textContent = "";
   });
 
-  tabLogin.addEventListener("click", () => setAuthMode("login"));
-  tabRegister.addEventListener("click", () => setAuthMode("register"));
-
   document.getElementById("btn-auth-demo").addEventListener("click", () => {
-    setAuthMode("login");
-    authUsername.value = selectedAuthRole === "profe" ? "profe" : "alumno";
-    authPassword.value = "1234";
+    if (selectedAuthRole === "admin") {
+      authUsername.value = "quinta";
+      authPassword.value = "cascarilla";
+    } else if (selectedAuthRole === "profe") {
+      authUsername.value = "30111222";
+      authPassword.value = "30111222";
+    } else {
+      authUsername.value = "40111222";
+      authPassword.value = "40111222";
+    }
     authError.textContent = "";
   });
 
@@ -715,28 +778,9 @@
     e.preventDefault();
     const username = authUsername.value.trim().toLowerCase();
     const password = authPassword.value;
-    const fullName = authFullname.value.trim();
 
     if (!username || !password) {
-      authError.textContent = "Completá usuario y contraseña.";
-      return;
-    }
-
-    if (authMode === "register") {
-      if (!fullName) {
-        authError.textContent = "Ingresá tu nombre y apellido.";
-        return;
-      }
-      if (users.some((u) => u.username === username)) {
-        authError.textContent = "Ese nombre de usuario ya existe. Probá iniciar sesión.";
-        return;
-      }
-      const newUser = { username, password, role: selectedAuthRole, fullName };
-      users.push(newUser);
-      saveUsers();
-      saveSession(newUser);
-      enterAppWithSession(newUser);
-      showToast(`¡Bienvenido, ${fullName}!`);
+      authError.textContent = "Completá usuario/DNI y contraseña.";
       return;
     }
 
@@ -744,12 +788,49 @@
       (u) => u.username === username && u.password === password && u.role === selectedAuthRole
     );
     if (!found) {
-      authError.textContent = "Usuario, contraseña o perfil incorrecto.";
+      authError.textContent = "Usuario/DNI, contraseña o perfil incorrecto.";
       return;
     }
     saveSession(found);
     enterAppWithSession(found);
     showToast(`Sesión iniciada como ${found.fullName}`);
+  });
+
+  document.getElementById("btn-open-change-pwd").addEventListener("click", () => {
+    document.getElementById("change-pwd-error").textContent = "";
+    document.getElementById("form-change-pwd").reset();
+    const modal = document.getElementById("modal-change-pwd");
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  });
+
+  document.getElementById("form-change-pwd").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!session) return;
+    const currentPwd = document.getElementById("pwd-current").value;
+    const newPwd = document.getElementById("pwd-new").value;
+    const confirmPwd = document.getElementById("pwd-confirm").value;
+    const errEl = document.getElementById("change-pwd-error");
+
+    const userObj = users.find((u) => u.username === session.username && u.role === session.role);
+    if (!userObj || userObj.password !== currentPwd) {
+      errEl.textContent = "La contraseña actual no coincide.";
+      return;
+    }
+    if (newPwd.length < 4) {
+      errEl.textContent = "La nueva contraseña debe tener al menos 4 caracteres.";
+      return;
+    }
+    if (newPwd !== confirmPwd) {
+      errEl.textContent = "Las contraseñas nuevas no coinciden.";
+      return;
+    }
+
+    userObj.password = newPwd;
+    saveUsers();
+    closeModal("modal-change-pwd");
+    renderAll();
+    showToast("¡Contraseña actualizada correctamente!");
   });
 
   document.getElementById("btn-logout").addEventListener("click", () => {
@@ -901,32 +982,64 @@
     showToast(`Rutina enviada a la cuenta de ${routine.studentName}`);
   });
 
-  document.getElementById("btn-open-new-student").addEventListener("click", () => {
+  function openNewStudentModal() {
     document.getElementById("new-student-error").textContent = "";
     const modal = document.getElementById("modal-new-student");
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
+  }
+
+  document.getElementById("btn-open-new-student").addEventListener("click", openNewStudentModal);
+  document.getElementById("btn-admin-open-new-student").addEventListener("click", openNewStudentModal);
+
+  document.getElementById("btn-open-new-profe").addEventListener("click", () => {
+    document.getElementById("new-profe-error").textContent = "";
+    const modal = document.getElementById("modal-new-profe");
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  });
+
+  document.getElementById("form-new-profe").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fullName = document.getElementById("new-profe-fullname").value.trim();
+    const dni = document.getElementById("new-profe-dni").value.replace(/\D/g, "");
+    const errEl = document.getElementById("new-profe-error");
+
+    if (!fullName || !dni) {
+      errEl.textContent = "Completá nombre y número de DNI.";
+      return;
+    }
+    if (users.some((u) => u.username === dni)) {
+      errEl.textContent = "Ya existe una cuenta registrada con ese DNI.";
+      return;
+    }
+
+    users.push({ username: dni, password: dni, role: "profe", fullName, dni, phone: "", goal: "" });
+    saveUsers();
+    e.target.reset();
+    closeModal("modal-new-profe");
+    renderAll();
+    showToast(`Profesor ${fullName} creado (Usuario/Clave: ${dni})`);
   });
 
   document.getElementById("form-new-student").addEventListener("submit", (e) => {
     e.preventDefault();
     const fullName = document.getElementById("new-student-fullname").value.trim();
-    const username = document.getElementById("new-student-username").value.trim().toLowerCase();
-    const password = document.getElementById("new-student-password").value;
+    const dni = document.getElementById("new-student-dni").value.replace(/\D/g, "");
     const phone = document.getElementById("new-student-phone").value.trim();
     const goal = document.getElementById("new-student-goal").value;
     const errEl = document.getElementById("new-student-error");
 
-    if (!fullName || !username || !password) {
-      errEl.textContent = "Completá nombre, usuario y contraseña.";
+    if (!fullName || !dni) {
+      errEl.textContent = "Completá nombre y número de DNI.";
       return;
     }
-    if (users.some((u) => u.username === username)) {
-      errEl.textContent = "Ese usuario ya existe. Elegí otro.";
+    if (users.some((u) => u.username === dni)) {
+      errEl.textContent = "Ya existe una cuenta registrada con ese DNI.";
       return;
     }
 
-    const newStudent = { username, password, role: "alumno", fullName, phone, goal };
+    const newStudent = { username: dni, password: dni, role: "alumno", fullName, dni, phone, goal };
     users.push(newStudent);
     saveUsers();
 
@@ -935,14 +1048,14 @@
     newRoutine.studentPhone = phone;
     newRoutine.goal = goal;
     newRoutine.coachName = (session && session.fullName) || "Staff Desafío";
-    routinesByStudent[username] = newRoutine;
+    routinesByStudent[dni] = newRoutine;
     saveRoutinesMap();
 
-    selectStudentForBuilder(username);
+    selectStudentForBuilder(dni);
     e.target.reset();
     closeModal("modal-new-student");
     renderAll();
-    showToast(`Cuenta creada para ${fullName} (@${username})`);
+    showToast(`Alumno ${fullName} creado (Usuario/Clave: ${dni})`);
   });
 
   document.getElementById("btn-whatsapp-modal").addEventListener("click", openWhatsAppModal);

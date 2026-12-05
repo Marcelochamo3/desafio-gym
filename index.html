@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -9,9 +10,12 @@
   <link rel="icon" type="image/jpeg" href="./assets/logo-desafio.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
+
 <body>
   <!-- ==================== PANTALLA DE INICIO / LOGIN / REGISTRO ==================== -->
   <section id="auth-screen" class="auth-screen active" aria-label="Acceso a Desafío Gimnasio">
@@ -22,7 +26,7 @@
         <p>51 Esq. 16 B° Jardín · Lun a Vie 7–11 y 14–22:30 hs · Sáb 17–19 hs</p>
       </div>
 
-      <!-- Paso 1: Elegir Rol (solo 2 botones claros) -->
+      <!-- Paso 1: Elegir Rol (3 botones: Entrenador, Alumno, Administrador) -->
       <div id="auth-step-role" class="auth-step active">
         <div class="role-cards">
           <button type="button" class="role-choice-card role-choice-profe" data-choose-role="profe">
@@ -33,29 +37,24 @@
             <span class="role-choice-badge badge-lime">ALUMNO</span>
             <h3>Ingresar como Alumno</h3>
           </button>
+          <button type="button" class="role-choice-card role-choice-admin" data-choose-role="admin">
+            <span class="role-choice-badge badge-magenta">ADMINISTRADOR</span>
+            <h3>Ingresar como Administrador</h3>
+          </button>
         </div>
       </div>
 
-      <!-- Paso 2: Login / Registro con Usuario y Contraseña -->
+      <!-- Paso 2: Login con Usuario/DNI y Contraseña -->
       <div id="auth-step-form" class="auth-step">
         <div class="auth-form-top">
           <button type="button" id="btn-auth-back" class="btn btn-ghost btn-sm">&larr; Cambiar perfil</button>
-          <span id="auth-role-pill" class="badge badge-cyan">PROFESOR</span>
-        </div>
-
-        <div class="auth-tabs" role="tablist">
-          <button type="button" id="tab-login" class="auth-tab active" data-auth-mode="login">Iniciar sesión</button>
-          <button type="button" id="tab-register" class="auth-tab" data-auth-mode="register">Registrarse</button>
+          <span id="auth-role-pill" class="badge badge-cyan">ENTRENADOR</span>
         </div>
 
         <form id="auth-form" class="auth-form">
-          <div class="field" id="field-fullname" style="display: none;">
-            <label for="auth-fullname">Nombre y apellido</label>
-            <input id="auth-fullname" type="text" placeholder="Ej: Lucas Fernández" autocomplete="name" />
-          </div>
           <div class="field">
-            <label for="auth-username">Usuario</label>
-            <input id="auth-username" type="text" required placeholder="Ej: profe o lucas" autocomplete="username" />
+            <label for="auth-username" id="auth-username-label">Usuario o N° de DNI</label>
+            <input id="auth-username" type="text" required placeholder="Ej: tu DNI o usuario" autocomplete="username" />
           </div>
           <div class="field">
             <label for="auth-password">Contraseña</label>
@@ -66,8 +65,8 @@
         </form>
 
         <div class="auth-demo-box">
-          <span id="auth-demo-hint">Acceso rápido de prueba: usuario <strong>profe</strong> / clave <strong>1234</strong></span>
-          <button type="button" id="btn-auth-demo" class="btn btn-ghost btn-sm">Autocompletar demo</button>
+          <span id="auth-demo-hint">Por defecto, el usuario y clave iniciales son tu <strong>DNI</strong>.</span>
+          <button type="button" id="btn-auth-demo" class="btn btn-ghost btn-sm">Autocompletar</button>
         </div>
       </div>
     </div>
@@ -87,14 +86,17 @@
 
         <div class="header-actions">
           <span id="header-role-badge" class="badge badge-cyan">PROFE</span>
-          <a href="https://www.instagram.com/desafiogimnasio/" target="_blank" rel="noopener noreferrer" class="ig-link" title="@desafiogimnasio en Instagram" aria-label="Instagram @desafiogimnasio">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <a href="https://www.instagram.com/desafiogimnasio/" target="_blank" rel="noopener noreferrer" class="ig-link"
+            title="@desafiogimnasio en Instagram" aria-label="Instagram @desafiogimnasio">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
               <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
               <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
             </svg>
             <span class="ig-handle">@desafiogimnasio</span>
           </a>
+          <button id="btn-open-change-pwd" type="button" class="btn btn-outline btn-sm">Cambiar clave</button>
           <button id="btn-logout" type="button" class="btn btn-ghost btn-sm">Salir</button>
         </div>
       </div>
@@ -102,13 +104,57 @@
 
     <!-- Main Content -->
     <main class="app-main">
+      <!-- ==================== MODO ADMINISTRADOR ==================== -->
+      <section id="view-admin" class="view-section">
+        <div class="hero-banner">
+          <div class="hero-copy">
+            <span class="badge badge-magenta">PANEL ADMINISTRADOR</span>
+            <h1>Gestión de Profesores y Alumnos</h1>
+            <p>Dá de alta profesores y alumnos con su número de DNI. Por defecto, su usuario y contraseña inicial será el DNI (luego cada usuario puede cambiar su clave).</p>
+          </div>
+          <div class="hero-stats">
+            <div class="stat-pill">
+              <strong id="admin-stat-profes">0</strong>
+              <span>Profesores</span>
+            </div>
+            <div class="stat-pill">
+              <strong id="admin-stat-alumnos">0</strong>
+              <span>Alumnos</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-glass">
+          <div class="card-header">
+            <div>
+              <h2>1. Profesores / Entrenadores</h2>
+              <p class="card-sub">Solo el Administrador puede dar de alta profesores.</p>
+            </div>
+            <button id="btn-open-new-profe" class="btn btn-cyan btn-sm" type="button">+ Agregar Profesor</button>
+          </div>
+          <div id="admin-profes-list" class="students-grid"></div>
+        </div>
+
+        <div class="card card-glass">
+          <div class="card-header">
+            <div>
+              <h2>2. Alumnos Registrados</h2>
+              <p class="card-sub">Todos los alumnos activos del gimnasio.</p>
+            </div>
+            <button id="btn-admin-open-new-student" class="btn btn-lime btn-sm" type="button">+ Agregar Alumno</button>
+          </div>
+          <div id="admin-students-list" class="students-grid"></div>
+        </div>
+      </section>
+
       <!-- ==================== MODO PROFE ==================== -->
       <section id="view-profe" class="view-section active">
         <div class="hero-banner">
           <div class="hero-copy">
             <span class="badge badge-cyan">PANEL DEL PROFESOR</span>
             <h1>Armá y enviá rutinas en minutos</h1>
-            <p>Elegí los ejercicios básicos con video explicativo, ajustá series y descansos, y enviala directo por WhatsApp o enlace al alumno.</p>
+            <p>Elegí los ejercicios básicos con video explicativo, ajustá series y descansos, y enviala directo por
+              WhatsApp o enlace al alumno.</p>
           </div>
           <div class="hero-stats">
             <div class="stat-pill">
@@ -129,7 +175,8 @@
               <h2>1. Mis Alumnos</h2>
               <p class="card-sub">Seleccioná un alumno para ver o enviarle su rutina, o creale una cuenta nueva.</p>
             </div>
-            <button id="btn-open-new-student" class="btn btn-lime btn-sm" type="button">+ Crear cuenta de alumno</button>
+            <button id="btn-open-new-student" class="btn btn-lime btn-sm" type="button">+ Crear cuenta de
+              alumno</button>
           </div>
           <div id="students-list" class="students-grid">
             <!-- Renderizado dinámico JS -->
@@ -178,7 +225,8 @@
             </div>
 
             <div class="search-row">
-              <input id="input-search-ex" type="search" placeholder="Buscar ejercicio (ej: sentadilla, press, remo...)" />
+              <input id="input-search-ex" type="search"
+                placeholder="Buscar ejercicio (ej: sentadilla, press, remo...)" />
             </div>
 
             <div class="muscle-chips" id="muscle-filter-chips">
@@ -286,8 +334,10 @@
     <!-- Footer Institucional -->
     <footer class="app-footer">
       <div class="footer-inner">
-        <span><strong>Desafío Gimnasio</strong> · Centro de Salud Corporal · 51 Esq. 16 B° Jardín · Tel: 3644-614464</span>
-        <span>Lun a Vie 7–11 / 14–22:30 hs · Sáb 17–19 hs · <a href="https://www.instagram.com/desafiogimnasio/" target="_blank" rel="noopener noreferrer">@desafiogimnasio</a></span>
+        <span><strong>Desafío Gimnasio</strong> · Centro de Salud Corporal · 51 Esq. 16 B° Jardín · Tel:
+          3644-614464</span>
+        <span>Lun a Vie 7–11 / 14–22:30 hs · Sáb 17–19 hs · <a href="https://www.instagram.com/desafiogimnasio/"
+            target="_blank" rel="noopener noreferrer">@desafiogimnasio</a></span>
       </div>
     </footer>
   </div>
@@ -310,7 +360,8 @@
         <p id="modal-video-tips"></p>
       </div>
       <div class="modal-foot">
-        <a id="modal-video-external" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Abrir video en YouTube</a>
+        <a id="modal-video-external" href="#" target="_blank" rel="noopener noreferrer"
+          class="btn btn-outline btn-sm">Abrir video en YouTube</a>
         <button class="btn btn-cyan btn-sm" type="button" data-close="modal-video">Entendido</button>
       </div>
     </div>
@@ -326,7 +377,8 @@
         </div>
         <button class="modal-close" type="button" data-close="modal-whatsapp" aria-label="Cerrar">&times;</button>
       </div>
-      <p class="modal-desc">Este es el mensaje listo que recibirá tu alumno con los días, series, repeticiones y enlaces a videos explicativos:</p>
+      <p class="modal-desc">Este es el mensaje listo que recibirá tu alumno con los días, series, repeticiones y enlaces
+        a videos explicativos:</p>
       <textarea id="whatsapp-preview-text" class="wa-textarea" rows="11" readonly></textarea>
       <div class="modal-foot">
         <button id="btn-copy-wa" class="btn btn-outline" type="button">Copiar texto</button>
@@ -392,20 +444,14 @@
           <label for="new-student-fullname">Nombre y apellido</label>
           <input id="new-student-fullname" type="text" required placeholder="Ej: Sofía Gómez" />
         </div>
-        <div class="form-grid">
-          <div class="field">
-            <label for="new-student-username">Usuario para ingresar</label>
-            <input id="new-student-username" type="text" required placeholder="Ej: sofia" />
-          </div>
-          <div class="field">
-            <label for="new-student-password">Contraseña</label>
-            <input id="new-student-password" type="text" required placeholder="Ej: 1234" />
-          </div>
+        <div class="field">
+          <label for="new-student-dni">Número de DNI (será su usuario y contraseña inicial)</label>
+          <input id="new-student-dni" type="text" required inputmode="numeric" placeholder="Ej: 40123456" />
         </div>
         <div class="form-grid">
           <div class="field">
             <label for="new-student-phone">WhatsApp (opcional)</label>
-            <input id="new-student-phone" type="tel" placeholder="Ej: 5493624000000" />
+            <input id="new-student-phone" type="tel" placeholder="Ej: 5493644000000" />
           </div>
           <div class="field">
             <label for="new-student-goal">Objetivo</label>
@@ -427,10 +473,71 @@
     </div>
   </div>
 
+  <!-- Modal Crear Cuenta de Profesor (Solo Admin) -->
+  <div id="modal-new-profe" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-cyan">NUEVO PROFESOR</span>
+          <h3>Agregar Entrenador</h3>
+        </div>
+        <button class="modal-close" type="button" data-close="modal-new-profe" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="form-new-profe" class="custom-ex-form">
+        <div class="field">
+          <label for="new-profe-fullname">Nombre y apellido</label>
+          <input id="new-profe-fullname" type="text" required placeholder="Ej: Martín Pérez" />
+        </div>
+        <div class="field">
+          <label for="new-profe-dni">Número de DNI (será su usuario y contraseña inicial)</label>
+          <input id="new-profe-dni" type="text" required inputmode="numeric" placeholder="Ej: 35123456" />
+        </div>
+        <p id="new-profe-error" class="auth-error" role="alert"></p>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="modal-new-profe">Cancelar</button>
+          <button type="submit" class="btn btn-cyan">Crear profesor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Cambiar Contraseña -->
+  <div id="modal-change-pwd" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-magenta">SEGURIDAD</span>
+          <h3>Cambiar Contraseña</h3>
+        </div>
+        <button class="modal-close" type="button" data-close="modal-change-pwd" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="form-change-pwd" class="custom-ex-form">
+        <div class="field">
+          <label for="pwd-current">Contraseña actual</label>
+          <input id="pwd-current" type="password" required placeholder="••••••••" />
+        </div>
+        <div class="field">
+          <label for="pwd-new">Nueva contraseña</label>
+          <input id="pwd-new" type="password" required placeholder="Mínimo 4 caracteres" />
+        </div>
+        <div class="field">
+          <label for="pwd-confirm">Confirmar nueva contraseña</label>
+          <input id="pwd-confirm" type="password" required placeholder="Repetir contraseña" />
+        </div>
+        <p id="change-pwd-error" class="auth-error" role="alert"></p>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="modal-change-pwd">Cancelar</button>
+          <button type="submit" class="btn btn-cyan">Guardar clave</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="./js/exercises.js"></script>
   <script src="./js/app.js"></script>
 </body>
+
 </html>
