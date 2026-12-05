@@ -66,6 +66,18 @@
     }
   }
 
+  async function sbDelete(table, filterQuery) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${filterQuery}`, {
+        method: "DELETE",
+        headers: sbHeaders({ Prefer: "return=minimal" })
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
   function userToDb(u) {
     return {
       username: u.username,
@@ -230,6 +242,36 @@
   function getTodayDateKey() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function deleteUserAccount(username, role) {
+    const target = users.find((u) => u.username === username && u.role === role);
+    if (!target) return;
+    const labelRole = role === "profe" ? "profesor" : "alumno";
+    const ok = window.confirm(`¿Seguro que querés quitar al ${labelRole} "${target.fullName || target.username}" (DNI ${target.username})?`);
+    if (!ok) return;
+
+    users = users.filter((u) => !(u.username === username && u.role === role));
+    saveUsers();
+    sbDelete(SB_TABLES.users, `username=eq.${encodeURIComponent(username)}`);
+
+    if (role === "alumno") {
+      delete routinesByStudent[username];
+      saveRoutinesMap();
+      sbDelete(SB_TABLES.routines, `student_username=eq.${encodeURIComponent(username)}`);
+      if (selectedStudentUsername === username) {
+        selectedStudentUsername = getFirstStudentUsername();
+        if (routinesByStudent[selectedStudentUsername]) {
+          routine = routinesByStudent[selectedStudentUsername];
+        } else {
+          routine = createDefaultRoutine();
+        }
+        activeDayIndex = 0;
+      }
+    }
+
+    renderAll();
+    showToast(`${role === "profe" ? "Profesor" : "Alumno"} eliminado correctamente`);
   }
 
   function formatMonthLabel(monthKey) {
@@ -921,6 +963,7 @@
             <div class="student-card-actions">
               <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(st.username)}">Editar rutina</button>
               <button type="button" class="btn btn-outline btn-sm" data-wa-student="${escapeHtml(st.username)}">WhatsApp</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(st.username)}" data-delete-role="alumno">Quitar</button>
             </div>
           </div>
         `;
@@ -957,6 +1000,9 @@
             <div class="student-card-meta">
               <span>DNI / Usuario: <strong>${escapeHtml(p.username)}</strong></span>
               <span>Clave actual: <strong>${escapeHtml(p.password)}</strong></span>
+            </div>
+            <div class="student-card-actions">
+              <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(p.username)}" data-delete-role="profe">Quitar</button>
             </div>
           </div>
         `
@@ -1007,6 +1053,7 @@
                 <input type="checkbox" data-toggle-paid="${escapeHtml(a.username)}" ${paid ? "checked" : ""} />
                 <span>${paid ? "Cuota pagada" : "Tildar pagado"}</span>
               </label>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(a.username)}" data-delete-role="alumno">Quitar</button>
             </div>
           </div>
         `;
@@ -1318,6 +1365,12 @@
   });
 
   document.addEventListener("click", (e) => {
+    const deleteUserBtn = e.target.closest("[data-delete-user]");
+    if (deleteUserBtn) {
+      deleteUserAccount(deleteUserBtn.dataset.deleteUser, deleteUserBtn.dataset.deleteRole);
+      return;
+    }
+
     const pwdBtn = e.target.closest("[data-toggle-pwd]");
     if (pwdBtn) {
       const targetInput = document.getElementById(pwdBtn.dataset.togglePwd);
