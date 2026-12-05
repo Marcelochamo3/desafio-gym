@@ -700,25 +700,21 @@
     if (appFooter) {
       appFooter.style.display = role === "alumno" ? "" : "none";
     }
-    const adminMenuBtn = document.getElementById("btn-admin-menu");
-    const adminDrawer = document.getElementById("admin-nav-drawer");
-    if (adminMenuBtn) {
-      adminMenuBtn.style.display = role === "admin" ? "inline-flex" : "none";
-      adminMenuBtn.classList.remove("open");
-      adminMenuBtn.setAttribute("aria-expanded", "false");
+    const userMenuBtn = document.getElementById("btn-user-menu");
+    const userDrawer = document.getElementById("user-nav-drawer");
+    const drawerDivider = document.getElementById("nav-drawer-divider");
+    document.querySelectorAll("[data-role-menu]").forEach((el) => {
+      el.style.display = el.dataset.roleMenu === role ? "" : "none";
+    });
+    if (drawerDivider) {
+      drawerDivider.style.display = role === "alumno" ? "none" : "";
     }
-    if (adminDrawer) {
-      adminDrawer.classList.remove("open");
+    if (userMenuBtn) {
+      userMenuBtn.classList.remove("open");
+      userMenuBtn.setAttribute("aria-expanded", "false");
     }
-    const profeMenuBtn = document.getElementById("btn-profe-menu");
-    const profeDrawer = document.getElementById("profe-nav-drawer");
-    if (profeMenuBtn) {
-      profeMenuBtn.style.display = role === "profe" ? "inline-flex" : "none";
-      profeMenuBtn.classList.remove("open");
-      profeMenuBtn.setAttribute("aria-expanded", "false");
-    }
-    if (profeDrawer) {
-      profeDrawer.classList.remove("open");
+    if (userDrawer) {
+      userDrawer.classList.remove("open");
     }
     renderAll();
   }
@@ -1937,23 +1933,43 @@
     });
   }
 
-  const btnAdminMenu = document.getElementById("btn-admin-menu");
-  const adminDrawer = document.getElementById("admin-nav-drawer");
-  if (btnAdminMenu && adminDrawer) {
-    btnAdminMenu.addEventListener("click", () => {
-      const isOpen = adminDrawer.classList.toggle("open");
-      btnAdminMenu.classList.toggle("open", isOpen);
-      btnAdminMenu.setAttribute("aria-expanded", String(isOpen));
+  const btnUserMenu = document.getElementById("btn-user-menu");
+  const userDrawer = document.getElementById("user-nav-drawer");
+  function closeUserDrawer() {
+    if (userDrawer) userDrawer.classList.remove("open");
+    if (btnUserMenu) {
+      btnUserMenu.classList.remove("open");
+      btnUserMenu.setAttribute("aria-expanded", "false");
+    }
+  }
+  if (btnUserMenu && userDrawer) {
+    btnUserMenu.addEventListener("click", () => {
+      const isOpen = userDrawer.classList.toggle("open");
+      btnUserMenu.classList.toggle("open", isOpen);
+      btnUserMenu.setAttribute("aria-expanded", String(isOpen));
     });
-    adminDrawer.addEventListener("click", (e) => {
-      const item = e.target.closest("[data-admin-section]");
-      if (!item) return;
-      activeAdminSection = item.dataset.adminSection;
-      localStorage.setItem(ADMIN_SECTION_KEY, activeAdminSection);
-      adminDrawer.classList.remove("open");
-      btnAdminMenu.classList.remove("open");
-      btnAdminMenu.setAttribute("aria-expanded", "false");
-      renderAdminView();
+    userDrawer.addEventListener("click", (e) => {
+      const adminItem = e.target.closest("[data-admin-section]");
+      if (adminItem) {
+        activeAdminSection = adminItem.dataset.adminSection;
+        localStorage.setItem(ADMIN_SECTION_KEY, activeAdminSection);
+        closeUserDrawer();
+        renderAdminView();
+        return;
+      }
+      const profeItem = e.target.closest("[data-profe-section]");
+      if (profeItem) {
+        activeProfeSection = profeItem.dataset.profeSection;
+        localStorage.setItem(PROFE_SECTION_KEY, activeProfeSection);
+        profeHasSelectedStudent = false;
+        localStorage.removeItem(PROFE_EDITING_KEY);
+        closeUserDrawer();
+        renderAll();
+        return;
+      }
+      if (e.target.closest("#btn-open-change-pwd") || e.target.closest("#btn-logout")) {
+        closeUserDrawer();
+      }
     });
   }
 
@@ -2011,28 +2027,6 @@
         renderStudentView();
         showToast("¡Asistencia de hoy registrada!");
       }
-    });
-  }
-
-  const btnProfeMenu = document.getElementById("btn-profe-menu");
-  const profeDrawer = document.getElementById("profe-nav-drawer");
-  if (btnProfeMenu && profeDrawer) {
-    btnProfeMenu.addEventListener("click", () => {
-      const isOpen = profeDrawer.classList.toggle("open");
-      btnProfeMenu.classList.toggle("open", isOpen);
-      btnProfeMenu.setAttribute("aria-expanded", String(isOpen));
-    });
-    profeDrawer.addEventListener("click", (e) => {
-      const item = e.target.closest("[data-profe-section]");
-      if (!item) return;
-      activeProfeSection = item.dataset.profeSection;
-      localStorage.setItem(PROFE_SECTION_KEY, activeProfeSection);
-      profeHasSelectedStudent = false;
-      localStorage.removeItem(PROFE_EDITING_KEY);
-      profeDrawer.classList.remove("open");
-      btnProfeMenu.classList.remove("open");
-      btnProfeMenu.setAttribute("aria-expanded", "false");
-      renderAll();
     });
   }
 

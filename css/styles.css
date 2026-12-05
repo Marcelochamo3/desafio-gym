@@ -321,24 +321,24 @@ a {
   margin: 0 auto;
   padding: 10px 16px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 14px;
+  gap: 12px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   min-width: 0;
-  flex: 1 1 240px;
+  flex: 1 1 auto;
 }
 
 .brand-logo {
-  width: 80px;
-  height: 80px;
-  border-radius: 16px;
+  width: 66px;
+  height: 66px;
+  border-radius: 15px;
   object-fit: cover;
   border: 1px solid var(--border-strong);
   background: #000;
@@ -348,7 +348,7 @@ a {
 .brand-text {
   display: flex;
   flex-direction: column;
-  line-height: 1.05;
+  line-height: 1.08;
   min-width: 0;
 }
 
@@ -361,10 +361,10 @@ a {
 }
 
 .brand-sub {
-  font-size: clamp(1rem, 2.8vw, 1.45rem);
+  font-size: clamp(0.95rem, 2.5vw, 1.3rem);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
   color: var(--lime);
   overflow-wrap: break-word;
 }
@@ -1223,14 +1223,9 @@ textarea:focus {
 
 @media (max-width: 640px) {
   .brand-logo {
-    width: 64px;
-    height: 64px;
-    border-radius: 14px;
-  }
-
-  .header-actions {
-    width: 100%;
-    justify-content: space-between;
+    width: 54px;
+    height: 54px;
+    border-radius: 13px;
   }
 
   .ig-handle {
@@ -1754,11 +1749,40 @@ textarea:focus {
   gap: 24px;
 }
 
+.modal-notif-card .modal-head {
+  position: relative;
+  justify-content: center;
+  text-align: center;
+  padding-top: 4px;
+}
+
+.modal-notif-card .modal-close {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+}
+
 .modal-notif-title {
   font-size: clamp(2rem, 5vw, 2.8rem) !important;
-  line-height: 1.1;
-  margin-top: 10px;
+  line-height: 1.15;
+  margin-top: 20px;
+  text-align: center;
   color: #fff;
+}
+
+.nav-drawer-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+.admin-nav-item-danger {
+  color: #fca5a5;
+}
+
+.admin-nav-item-danger:hover {
+  border-color: rgba(239, 68, 68, 0.6);
+  background: rgba(239, 68, 68, 0.14);
 }
 
 .modal-notif-msg {
