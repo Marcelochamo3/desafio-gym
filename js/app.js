@@ -6,6 +6,7 @@
   const SESSION_KEY = "desafio_gym_session_v1";
   const SETTINGS_KEY = "desafio_gym_settings_v1";
   const SETTINGS_DOC_ID = "__app_settings__";
+  const DEFAULT_MP_LINK = "https://mpago.la/1BR2mpG";
 
   // Supabase Cloud (tablas exclusivas desafio_gym_* para no interferir con otras apps)
   const SUPABASE_URL = "https://ultasamozpifbjdqlyvm.supabase.co";
@@ -235,14 +236,14 @@
         if (parsed && typeof parsed === "object") {
           return {
             cuotaAlertEnabled: parsed.cuotaAlertEnabled !== false,
-            mpLink: parsed.mpLink || ""
+            mpLink: parsed.mpLink || DEFAULT_MP_LINK
           };
         }
       }
     } catch {
       // fallback
     }
-    return { cuotaAlertEnabled: true, mpLink: "" };
+    return { cuotaAlertEnabled: true, mpLink: DEFAULT_MP_LINK };
   }
 
   function saveAppSettings() {
@@ -593,7 +594,7 @@
       if (r.student_username === SETTINGS_DOC_ID && r.routine_data && typeof r.routine_data === "object") {
         appSettings = {
           cuotaAlertEnabled: r.routine_data.cuotaAlertEnabled !== false,
-          mpLink: r.routine_data.mpLink || ""
+          mpLink: r.routine_data.mpLink || DEFAULT_MP_LINK
         };
         saveAppSettings();
       } else if (r.student_username && r.routine_data && Array.isArray(r.routine_data.days)) {

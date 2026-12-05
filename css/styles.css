@@ -1466,3 +1466,13 @@ textarea:focus {
   background: rgba(239, 68, 68, 0.22);
   color: #fff;
 }
+
+.mp-btn-logo {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff;
+  padding: 2px;
+  flex-shrink: 0;
+}
