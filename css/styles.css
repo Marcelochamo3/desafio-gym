@@ -98,13 +98,13 @@ a {
 }
 
 .auth-logo {
-  width: 96px;
-  height: 96px;
-  border-radius: 22px;
+  width: 192px;
+  height: 192px;
+  border-radius: 28px;
   object-fit: cover;
   border: 1px solid var(--border-strong);
-  box-shadow: 0 8px 24px rgba(0, 184, 200, 0.22);
-  margin-bottom: 4px;
+  box-shadow: 0 10px 30px rgba(0, 184, 200, 0.25);
+  margin-bottom: 6px;
 }
 
 .auth-brand h1 {
