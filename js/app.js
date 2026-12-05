@@ -866,7 +866,7 @@
               <span class="badge ${isActive ? "badge-lime" : "badge-cyan"}">${isActive ? "ACTIVO" : `@${escapeHtml(st.username)}`}</span>
             </div>
             <div class="student-card-meta">
-              <span>Usuario: <strong>${escapeHtml(st.username)}</strong> · Clave: <strong>${escapeHtml(st.password)}</strong></span>
+              <span>DNI: <strong>${escapeHtml(st.username)}</strong></span>
               <span>Objetivo: ${escapeHtml(st.goal || "Personalizado")}</span>
               <span>${daysCount} días · ${exCount} ejercicios · Cuota: <strong>${paid ? "Pagada" : "Pendiente"}</strong></span>
             </div>
@@ -1107,11 +1107,13 @@
 
   document.getElementById("auth-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const username = authUsername.value.trim().toLowerCase();
+    const rawUser = authUsername.value.trim();
+    const username = selectedAuthRole === "admin" ? rawUser.toLowerCase() : rawUser.replace(/\D/g, "");
     const password = authPassword.value.trim();
 
     if (!username || !password) {
-      authError.textContent = "Completá usuario/DNI y contraseña.";
+      authError.textContent =
+        selectedAuthRole === "admin" ? "Completá usuario y contraseña." : "Ingresá tu número de DNI y contraseña.";
       return;
     }
 
