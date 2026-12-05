@@ -868,8 +868,8 @@
 
   function renderStats() {
     const totalEx = routine.days.reduce((acc, d) => acc + d.items.length, 0);
-    statExercisesCount.textContent = String(totalEx);
-    statDaysCount.textContent = String(routine.days.length);
+    if (statExercisesCount) statExercisesCount.textContent = String(totalEx);
+    if (statDaysCount) statDaysCount.textContent = String(routine.days.length);
   }
 
   function renderLibrary() {
@@ -1829,6 +1829,26 @@
   if (inputInitialWeight) inputInitialWeight.addEventListener("input", handleWeightInputChange);
   if (inputCurrentWeight) inputCurrentWeight.addEventListener("input", handleWeightInputChange);
   if (inputTargetWeight) inputTargetWeight.addEventListener("input", handleWeightInputChange);
+
+  const profeWorkspaceEl = document.getElementById("profe-student-workspace");
+  if (profeWorkspaceEl) {
+    profeWorkspaceEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.tagName === "INPUT") {
+        e.preventDefault();
+        e.target.blur();
+      }
+    });
+  }
+
+  const btnProfeDoneInputs = document.getElementById("btn-profe-done-inputs");
+  if (btnProfeDoneInputs) {
+    btnProfeDoneInputs.addEventListener("click", () => {
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
+      showToast("Datos guardados");
+    });
+  }
   inputDayLabel.addEventListener("input", (e) => {
     if (routine.days[activeDayIndex]) {
       routine.days[activeDayIndex].label = e.target.value;

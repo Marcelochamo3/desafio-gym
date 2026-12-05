@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=52" />
+  <link rel="stylesheet" href="./css/styles.css?v=53" />
 </head>
 
 <body>
@@ -256,25 +256,6 @@
 
       <!-- ==================== MODO PROFE ==================== -->
       <section id="view-profe" class="view-section">
-        <div class="hero-banner">
-          <div class="hero-copy">
-            <span class="badge badge-cyan">PANEL DEL PROFESOR</span>
-            <h1>Armá y enviá rutinas en minutos</h1>
-            <p>Elegí los ejercicios básicos con video explicativo, ajustá series y descansos, y enviala directo por
-              WhatsApp o enlace al alumno.</p>
-          </div>
-          <div class="hero-stats">
-            <div class="stat-pill">
-              <strong id="stat-exercises-count">0</strong>
-              <span>Ejercicios hoy</span>
-            </div>
-            <div class="stat-pill">
-              <strong id="stat-days-count">3</strong>
-              <span>Días por semana</span>
-            </div>
-          </div>
-        </div>
-
         <!-- Mis Alumnos (Cuentas creadas por el Entrenador) -->
         <div id="profe-students-panel" class="card card-glass">
           <div class="card-header">
@@ -368,18 +349,21 @@
             </div>
             <div class="field">
               <label for="input-initial-weight">Peso inicial (kg)</label>
-              <input id="input-initial-weight" type="number" step="0.1" min="0" placeholder="Ej: 82" />
+              <input id="input-initial-weight" type="number" step="0.1" min="0" enterkeyhint="done" placeholder="Ej: 82" />
             </div>
             <div class="field">
               <label for="input-current-weight">Peso actual (kg)</label>
-              <input id="input-current-weight" type="number" step="0.1" min="0" placeholder="Ej: 78.5" />
+              <input id="input-current-weight" type="number" step="0.1" min="0" enterkeyhint="done" placeholder="Ej: 78.5" />
             </div>
             <div class="field">
               <label for="input-target-weight">Peso objetivo (kg, opcional)</label>
-              <input id="input-target-weight" type="number" step="0.1" min="0" placeholder="Ej: 75" />
+              <input id="input-target-weight" type="number" step="0.1" min="0" enterkeyhint="done" placeholder="Ej: 75" />
             </div>
           </div>
           <div id="profe-weight-summary" class="student-weight-row" style="margin-top: 10px; display: none;"></div>
+          <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+            <button id="btn-profe-done-inputs" type="button" class="btn btn-lime btn-sm">Listo (cerrar teclado)</button>
+          </div>
         </div>
 
           <!-- Rutina del Alumno -->
@@ -796,8 +780,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=52"></script>
-  <script src="./js/app.js?v=52"></script>
+  <script src="./js/exercises.js?v=53"></script>
+  <script src="./js/app.js?v=53"></script>
 </body>
 
 </html>
