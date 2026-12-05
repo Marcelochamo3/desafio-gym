@@ -2318,17 +2318,31 @@
 
   window.addEventListener("resize", updateStickyBannerOffset);
 
+  let lastNotifTargetId = "admin-notif-message";
+  const notifTitleInput = document.getElementById("admin-notif-title");
+  const notifMsgInput = document.getElementById("admin-notif-message");
+  if (notifTitleInput) {
+    notifTitleInput.addEventListener("focus", () => {
+      lastNotifTargetId = "admin-notif-title";
+    });
+  }
+  if (notifMsgInput) {
+    notifMsgInput.addEventListener("focus", () => {
+      lastNotifTargetId = "admin-notif-message";
+    });
+  }
+
   const emojiPickerEl = document.getElementById("admin-emoji-picker");
   if (emojiPickerEl) {
     emojiPickerEl.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-add-emoji]");
-      const msgEl = document.getElementById("admin-notif-message");
-      if (!btn || !msgEl) return;
+      const targetEl = document.getElementById(lastNotifTargetId) || notifMsgInput;
+      if (!btn || !targetEl) return;
       const emoji = btn.dataset.addEmoji;
-      const start = msgEl.selectionStart || msgEl.value.length;
-      const end = msgEl.selectionEnd || msgEl.value.length;
-      msgEl.value = msgEl.value.slice(0, start) + emoji + " " + msgEl.value.slice(end);
-      msgEl.focus();
+      const start = targetEl.selectionStart ?? targetEl.value.length;
+      const end = targetEl.selectionEnd ?? targetEl.value.length;
+      targetEl.value = targetEl.value.slice(0, start) + emoji + " " + targetEl.value.slice(end);
+      targetEl.focus();
     });
   }
 
