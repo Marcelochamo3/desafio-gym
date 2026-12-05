@@ -907,6 +907,7 @@
     }
 
     // Barra de progreso de asistencia (solo alumno)
+    const attBadgeEl = document.getElementById("student-attendance-badge");
     const attTitleEl = document.getElementById("student-attendance-title");
     const attFillEl = document.getElementById("student-attendance-fill");
     const btnCheckin = document.getElementById("btn-student-checkin");
@@ -914,6 +915,9 @@
       const dates = Array.isArray(routine.attendanceDates) ? routine.attendanceDates : [];
       const monthKey = getCurrentMonthKey();
       const todayKey = getTodayDateKey();
+      if (attBadgeEl) {
+        attBadgeEl.textContent = `ASISTENCIA DEL MES · ${formatShortDate(new Date().toISOString())}`;
+      }
       const monthCount = dates.filter((d) => typeof d === "string" && d.startsWith(monthKey)).length;
       const targetDays = 12;
       const attPct = Math.min(100, Math.round((monthCount / targetDays) * 100));

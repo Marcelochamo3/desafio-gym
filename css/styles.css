@@ -1467,12 +1467,17 @@ textarea:focus {
   color: #fff;
 }
 
+#btn-student-mp-pay {
+  padding: 7px 12px;
+  gap: 8px;
+}
+
 .mp-btn-logo {
-  width: 38px;
-  height: 38px;
+  width: 48px;
+  height: 34px;
   object-fit: contain;
-  border-radius: 50%;
-  background: #fff;
-  padding: 2px;
+  background: transparent;
+  padding: 0;
+  margin: -6px 0;
   flex-shrink: 0;
 }
