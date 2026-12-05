@@ -80,9 +80,18 @@ a {
   height: 100dvh;
   overflow-y: auto;
   display: none;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 14px;
   padding: 16px;
+}
+
+.auth-outside-footer {
+  margin: 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.84rem;
 }
 
 .auth-screen.active {
