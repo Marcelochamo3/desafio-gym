@@ -233,13 +233,16 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          return { cuotaAlertEnabled: parsed.cuotaAlertEnabled !== false };
+          return {
+            cuotaAlertEnabled: parsed.cuotaAlertEnabled !== false,
+            mpLink: parsed.mpLink || ""
+          };
         }
       }
     } catch {
       // fallback
     }
-    return { cuotaAlertEnabled: true };
+    return { cuotaAlertEnabled: true, mpLink: "" };
   }
 
   function saveAppSettings() {
@@ -588,7 +591,10 @@
     if (!Array.isArray(rows)) return false;
     rows.forEach((r) => {
       if (r.student_username === SETTINGS_DOC_ID && r.routine_data && typeof r.routine_data === "object") {
-        appSettings = { cuotaAlertEnabled: r.routine_data.cuotaAlertEnabled !== false };
+        appSettings = {
+          cuotaAlertEnabled: r.routine_data.cuotaAlertEnabled !== false,
+          mpLink: r.routine_data.mpLink || ""
+        };
         saveAppSettings();
       } else if (r.student_username && r.routine_data && Array.isArray(r.routine_data.days)) {
         routinesByStudent[r.student_username] = r.routine_data;
@@ -892,6 +898,15 @@
         !isPaid;
       cuotaAlertEl.style.display = shouldShowAlert ? "flex" : "none";
       if (cuotaPaidCheck) cuotaPaidCheck.checked = isPaid;
+      const mpBtn = document.getElementById("btn-student-mp-pay");
+      if (mpBtn) {
+        if (appSettings.mpLink) {
+          mpBtn.href = appSettings.mpLink;
+          mpBtn.style.display = "inline-flex";
+        } else {
+          mpBtn.style.display = "none";
+        }
+      }
     }
 
     // Barra de progreso de asistencia (solo alumno)
@@ -1019,6 +1034,10 @@
     if (toggleLabelEl) {
       toggleLabelEl.textContent =
         appSettings.cuotaAlertEnabled !== false ? "Alerta de cuota activada" : "Alerta de cuota desactivada";
+    }
+    const adminMpInput = document.getElementById("admin-mp-link");
+    if (adminMpInput && document.activeElement !== adminMpInput) {
+      adminMpInput.value = appSettings.mpLink || "";
     }
 
     document.getElementById("admin-stat-profes").textContent = String(profes.length);
@@ -1585,6 +1604,28 @@
       );
       renderAll();
       showToast(appSettings.cuotaAlertEnabled ? "Alerta de cuota activada" : "Alerta de cuota desactivada");
+    });
+  }
+
+  const btnSaveMpLink = document.getElementById("btn-save-mp-link");
+  if (btnSaveMpLink) {
+    btnSaveMpLink.addEventListener("click", () => {
+      const inputEl = document.getElementById("admin-mp-link");
+      appSettings.mpLink = inputEl ? inputEl.value.trim() : "";
+      saveAppSettings();
+      sbUpsert(
+        SB_TABLES.routines,
+        [
+          {
+            student_username: SETTINGS_DOC_ID,
+            routine_data: appSettings,
+            updated_at: new Date().toISOString()
+          }
+        ],
+        "student_username"
+      );
+      renderAll();
+      showToast(appSettings.mpLink ? "Link de Mercado Pago guardado" : "Link de Mercado Pago eliminado");
     });
   }
 

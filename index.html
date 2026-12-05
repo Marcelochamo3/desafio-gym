@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=19" />
+  <link rel="stylesheet" href="./css/styles.css?v=20" />
 </head>
 
 <body>
@@ -151,6 +151,15 @@
               <input id="toggle-admin-cuota-alert" type="checkbox" checked />
               <span id="toggle-admin-cuota-label">Alerta de cuota activada</span>
             </label>
+          </div>
+          <div class="form-grid" style="margin-top: 12px; align-items: end;">
+            <div class="field">
+              <label for="admin-mp-link">Link de pago de Mercado Pago (opcional)</label>
+              <input id="admin-mp-link" type="url" placeholder="https://mpago.la/..." />
+            </div>
+            <div>
+              <button id="btn-save-mp-link" type="button" class="btn btn-cyan btn-sm">Guardar link Mercado Pago</button>
+            </div>
           </div>
         </div>
 
@@ -329,10 +338,13 @@
             <h3>Recordatorio de pago (del 1 al 10)</h3>
             <p>Tenés pendiente el pago de la cuota mensual. Si ya abonaste, podés tildarlo acá.</p>
           </div>
-          <label class="paid-check-label">
-            <input id="student-cuota-paid-check" type="checkbox" />
-            <span>Pagado</span>
-          </label>
+          <div class="lib-actions">
+            <a id="btn-student-mp-pay" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-cyan btn-sm" style="display: none;">Pagar con Mercado Pago</a>
+            <label class="paid-check-label">
+              <input id="student-cuota-paid-check" type="checkbox" />
+              <span>Pagado</span>
+            </label>
+          </div>
         </div>
 
         <div class="student-header-card">
@@ -630,8 +642,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=19"></script>
-  <script src="./js/app.js?v=19"></script>
+  <script src="./js/exercises.js?v=20"></script>
+  <script src="./js/app.js?v=20"></script>
 </body>
 
 </html>
