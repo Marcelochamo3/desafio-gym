@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090B" />
+  <title>Desafío Gimnasio — App de Rutinas</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/jpeg" href="./assets/logo-desafio.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- ==================== PANTALLA DE INICIO / LOGIN / REGISTRO ==================== -->
+  <section id="auth-screen" class="auth-screen active" aria-label="Acceso a Desafío Gimnasio">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="./assets/logo-desafio.jpg" alt="Desafío Gimnasio" class="auth-logo" />
+        <span class="badge badge-cyan">APP OFICIAL</span>
+        <h1>Desafío Gimnasio</h1>
+        <p>Elegí tu perfil para ingresar o crear tu cuenta.</p>
+      </div>
+
+      <!-- Paso 1: Elegir Rol -->
+      <div id="auth-step-role" class="auth-step active">
+        <div class="role-cards">
+          <button type="button" class="role-choice-card role-choice-profe" data-choose-role="profe">
+            <span class="role-choice-badge badge-cyan">ENTRENADOR</span>
+            <h3>Ingresar como Profesor</h3>
+            <p>Armá rutinas por día, sumá videos explicativos y envialas por WhatsApp.</p>
+          </button>
+          <button type="button" class="role-choice-card role-choice-alumno" data-choose-role="alumno">
+            <span class="role-choice-badge badge-lime">ATLETA</span>
+            <h3>Ingresar como Alumno</h3>
+            <p>Consultá tu rutina diaria, mirá los videos de técnica y usá el temporizador.</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Paso 2: Login / Registro con Usuario y Contraseña -->
+      <div id="auth-step-form" class="auth-step">
+        <div class="auth-form-top">
+          <button type="button" id="btn-auth-back" class="btn btn-ghost btn-sm">&larr; Cambiar perfil</button>
+          <span id="auth-role-pill" class="badge badge-cyan">PROFESOR</span>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button type="button" id="tab-login" class="auth-tab active" data-auth-mode="login">Iniciar sesión</button>
+          <button type="button" id="tab-register" class="auth-tab" data-auth-mode="register">Registrarse</button>
+        </div>
+
+        <form id="auth-form" class="auth-form">
+          <div class="field" id="field-fullname" style="display: none;">
+            <label for="auth-fullname">Nombre y apellido</label>
+            <input id="auth-fullname" type="text" placeholder="Ej: Lucas Fernández" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="auth-username">Usuario</label>
+            <input id="auth-username" type="text" required placeholder="Ej: profe o lucas" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="auth-password">Contraseña</label>
+            <input id="auth-password" type="password" required placeholder="••••••••" autocomplete="current-password" />
+          </div>
+          <p id="auth-error" class="auth-error" role="alert"></p>
+          <button type="submit" id="btn-auth-submit" class="btn btn-cyan">Ingresar</button>
+        </form>
+
+        <div class="auth-demo-box">
+          <span id="auth-demo-hint">Acceso rápido de prueba: usuario <strong>profe</strong> / clave <strong>1234</strong></span>
+          <button type="button" id="btn-auth-demo" class="btn btn-ghost btn-sm">Autocompletar demo</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="app-shell" class="app-shell" style="display: none;">
+    <!-- Top App Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <img src="./assets/logo-desafio.jpg" alt="Desafío Gimnasio" class="brand-logo" />
+          <div class="brand-text">
+            <span class="brand-title">DESAFÍO</span>
+            <span class="brand-sub" id="header-user-label">GIMNASIO · APP</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <span id="header-role-badge" class="badge badge-cyan">PROFE</span>
+          <a href="https://www.instagram.com/desafiogimnasio/" target="_blank" rel="noopener noreferrer" class="ig-link" title="@desafiogimnasio en Instagram" aria-label="Instagram @desafiogimnasio">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span class="ig-handle">@desafiogimnasio</span>
+          </a>
+          <button id="btn-logout" type="button" class="btn btn-ghost btn-sm">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="app-main">
+      <!-- ==================== MODO PROFE ==================== -->
+      <section id="view-profe" class="view-section active">
+        <div class="hero-banner">
+          <div class="hero-copy">
+            <span class="badge badge-cyan">PANEL DEL PROFESOR</span>
+            <h1>Armá y enviá rutinas en minutos</h1>
+            <p>Elegí los ejercicios básicos con video explicativo, ajustá series y descansos, y enviala directo por WhatsApp o enlace al alumno.</p>
+          </div>
+          <div class="hero-stats">
+            <div class="stat-pill">
+              <strong id="stat-exercises-count">0</strong>
+              <span>Ejercicios hoy</span>
+            </div>
+            <div class="stat-pill">
+              <strong id="stat-days-count">3</strong>
+              <span>Días activos</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Datos del Alumno -->
+        <div class="card card-glass">
+          <div class="card-header">
+            <h2>1. Datos del Alumno y Plan</h2>
+            <button id="btn-load-demo" class="btn btn-ghost btn-sm" type="button">Cargar ejemplo rápido</button>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="input-student-name">Nombre del alumno</label>
+              <input id="input-student-name" type="text" placeholder="Ej: Lucas Fernández" value="Lucas Fernández" />
+            </div>
+            <div class="field">
+              <label for="input-student-phone">WhatsApp (opcional, con código)</label>
+              <input id="input-student-phone" type="tel" placeholder="Ej: 5493624000000" />
+            </div>
+            <div class="field">
+              <label for="input-goal">Objetivo principal</label>
+              <select id="input-goal">
+                <option value="Hipertrofia & Masa Muscular">Hipertrofia &amp; Masa Muscular</option>
+                <option value="Fuerza & Potencia">Fuerza &amp; Potencia</option>
+                <option value="Descenso de Peso & Cardio">Descenso de Peso &amp; Cardio</option>
+                <option value="Acondicionamiento Funcional">Acondicionamiento Funcional</option>
+                <option value="Iniciación / Técnica Básica">Iniciación / Técnica Básica</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="input-coach-name">Profesor a cargo</label>
+              <input id="input-coach-name" type="text" placeholder="Ej: Profe Martín" value="Staff Desafío" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Workspace Profe: Biblioteca + Constructor -->
+        <div class="profe-grid">
+          <!-- Columna Izquierda: Biblioteca de Ejercicios -->
+          <div class="card">
+            <div class="card-header">
+              <h2>2. Biblioteca de Ejercicios</h2>
+              <button id="btn-open-custom-ex" class="btn btn-outline btn-sm" type="button">+ Ejercicio propio</button>
+            </div>
+
+            <div class="search-row">
+              <input id="input-search-ex" type="search" placeholder="Buscar ejercicio (ej: sentadilla, press, remo...)" />
+            </div>
+
+            <div class="muscle-chips" id="muscle-filter-chips">
+              <button class="chip active" data-muscle="Todos" type="button">Todos</button>
+              <button class="chip" data-muscle="Pecho" type="button">Pecho</button>
+              <button class="chip" data-muscle="Espalda" type="button">Espalda</button>
+              <button class="chip" data-muscle="Piernas" type="button">Piernas</button>
+              <button class="chip" data-muscle="Hombros" type="button">Hombros</button>
+              <button class="chip" data-muscle="Brazos" type="button">Brazos</button>
+              <button class="chip" data-muscle="Core / Cardio" type="button">Core / Cardio</button>
+            </div>
+
+            <div id="library-list" class="library-list">
+              <!-- Renderizado dinámico JS -->
+            </div>
+          </div>
+
+          <!-- Columna Derecha: Rutina Armándose -->
+          <div class="card card-builder">
+            <div class="card-header">
+              <h2>3. Rutina del Alumno</h2>
+              <button id="btn-add-day" class="btn btn-ghost btn-sm" type="button">+ Agregar Día</button>
+            </div>
+
+            <div class="day-tabs" id="profe-day-tabs">
+              <!-- Tabs Día 1, Día 2, Día 3 -->
+            </div>
+
+            <div class="day-title-row">
+              <input id="input-day-label" type="text" placeholder="Nombre del día (ej: Tren Superior - Fuerza)" />
+            </div>
+
+            <div id="builder-list" class="builder-list">
+              <!-- Ejercicios agregados al día -->
+            </div>
+
+            <div class="builder-actions">
+              <button id="btn-preview-student" class="btn btn-lime" type="button">
+                Ver como Alumno
+              </button>
+              <button id="btn-whatsapp-modal" class="btn btn-cyan" type="button">
+                Enviar por WhatsApp
+              </button>
+              <button id="btn-copy-link" class="btn btn-magenta-outline" type="button">
+                Copiar Link App
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODO ALUMNO ==================== -->
+      <section id="view-alumno" class="view-section">
+        <div class="student-header-card">
+          <div class="student-greeting">
+            <span class="badge badge-lime">TU RUTINA PERSONALIZADA</span>
+            <h1 id="student-view-title">¡Hola, Lucas Fernández!</h1>
+            <p id="student-view-meta">Objetivo: Hipertrofia &amp; Masa Muscular · Profe: Staff Desafío</p>
+          </div>
+          <div class="progress-ring-box">
+            <div class="progress-text">
+              <strong id="student-progress-pct">0%</strong>
+              <span>Completado hoy</span>
+            </div>
+            <div class="progress-bar-track">
+              <div id="student-progress-fill" class="progress-bar-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selector de Días (Alumno) -->
+        <div class="day-tabs student-day-tabs" id="student-day-tabs">
+          <!-- Tabs dinámicos -->
+        </div>
+
+        <div class="student-day-banner">
+          <h2 id="student-day-heading">Día 1</h2>
+          <button id="btn-reset-day" class="btn btn-ghost btn-sm" type="button">Reiniciar checks</button>
+        </div>
+
+        <!-- Lista de Ejercicios del Alumno -->
+        <div id="student-workout-list" class="student-workout-list">
+          <!-- Tarjetas de ejercicios -->
+        </div>
+
+        <!-- Temporizador de Descanso Flotante -->
+        <div class="rest-timer-bar" id="rest-timer-bar">
+          <div class="timer-info">
+            <span class="timer-label">DESCANSO</span>
+            <strong id="timer-display">01:00</strong>
+          </div>
+          <div class="timer-presets">
+            <button type="button" class="timer-chip" data-sec="45">45s</button>
+            <button type="button" class="timer-chip" data-sec="60">60s</button>
+            <button type="button" class="timer-chip" data-sec="90">90s</button>
+          </div>
+          <div class="timer-controls">
+            <button id="btn-timer-toggle" type="button" class="btn btn-cyan btn-sm">Iniciar</button>
+            <button id="btn-timer-reset" type="button" class="btn btn-ghost btn-sm">Reset</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Institucional -->
+    <footer class="app-footer">
+      <div class="footer-inner">
+        <span><strong>Desafío Gimnasio</strong> · Entrenamiento, Fuerza &amp; Salud</span>
+        <a href="https://www.instagram.com/desafiogimnasio/" target="_blank" rel="noopener noreferrer">Instagram @desafiogimnasio</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal Video Explicativo -->
+  <div id="modal-video" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card modal-video-card">
+      <div class="modal-head">
+        <div>
+          <span id="modal-video-muscle" class="badge badge-cyan">Músculo</span>
+          <h3 id="modal-video-title">Nombre del Ejercicio</h3>
+        </div>
+        <button class="modal-close" type="button" data-close="modal-video" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="video-frame-wrap" id="modal-video-frame-wrap">
+        <!-- Iframe o fallback -->
+      </div>
+      <div class="modal-technique">
+        <h4>Puntos clave de técnica</h4>
+        <p id="modal-video-tips"></p>
+      </div>
+      <div class="modal-foot">
+        <a id="modal-video-external" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Abrir video en YouTube</a>
+        <button class="btn btn-cyan btn-sm" type="button" data-close="modal-video">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal WhatsApp Preview -->
+  <div id="modal-whatsapp" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-lime">ENVÍO DIRECTO</span>
+          <h3>Enviar Rutina por WhatsApp</h3>
+        </div>
+        <button class="modal-close" type="button" data-close="modal-whatsapp" aria-label="Cerrar">&times;</button>
+      </div>
+      <p class="modal-desc">Este es el mensaje listo que recibirá tu alumno con los días, series, repeticiones y enlaces a videos explicativos:</p>
+      <textarea id="whatsapp-preview-text" class="wa-textarea" rows="11" readonly></textarea>
+      <div class="modal-foot">
+        <button id="btn-copy-wa" class="btn btn-outline" type="button">Copiar texto</button>
+        <a id="btn-send-wa" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-lime">Abrir WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Agregar Ejercicio Propio -->
+  <div id="modal-custom-ex" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-magenta">BIBLIOTECA</span>
+          <h3>Nuevo Ejercicio Personalizado</h3>
+        </div>
+        <button class="modal-close" type="button" data-close="modal-custom-ex" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="form-custom-ex" class="custom-ex-form">
+        <div class="field">
+          <label for="custom-ex-name">Nombre del ejercicio</label>
+          <input id="custom-ex-name" type="text" required placeholder="Ej: Hip Thrust en máquina" />
+        </div>
+        <div class="field">
+          <label for="custom-ex-muscle">Grupo muscular</label>
+          <select id="custom-ex-muscle">
+            <option value="Pecho">Pecho</option>
+            <option value="Espalda">Espalda</option>
+            <option value="Piernas">Piernas</option>
+            <option value="Hombros">Hombros</option>
+            <option value="Brazos">Brazos</option>
+            <option value="Core / Cardio">Core / Cardio</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="custom-ex-video">Enlace de video explicativo (YouTube)</label>
+          <input id="custom-ex-video" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+        </div>
+        <div class="field">
+          <label for="custom-ex-tips">Indicación técnica breve</label>
+          <textarea id="custom-ex-tips" rows="3" placeholder="Ej: Espalda neutra, empujar desde talones..."></textarea>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="modal-custom-ex">Cancelar</button>
+          <button type="submit" class="btn btn-cyan">Guardar y agregar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/exercises.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
