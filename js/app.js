@@ -287,6 +287,23 @@
     showToast(`${role === "profe" ? "Profesor" : "Alumno"} eliminado correctamente`);
   }
 
+  function resetUserPasswordToDni(username, role) {
+    const target = users.find((u) => u.username === username && u.role === role);
+    if (!target) return;
+    const defaultDni = (target.dni || target.username || "").replace(/\D/g, "") || target.username;
+    const labelRole = role === "profe" ? "profesor" : "alumno";
+    const ok = window.confirm(
+      `¿Resetear la contraseña del ${labelRole} "${target.fullName || target.username}" a su DNI (${defaultDni})?`
+    );
+    if (!ok) return;
+
+    target.password = defaultDni;
+    saveUsers();
+    sbPatch(SB_TABLES.users, `username=eq.${encodeURIComponent(target.username)}`, { password: defaultDni });
+    renderAll();
+    showToast(`Clave de ${target.fullName || target.username} reseteada a su DNI`);
+  }
+
   function formatMonthLabel(monthKey) {
     if (!monthKey || !/^\d{4}-\d{2}$/.test(monthKey)) return monthKey || "";
     const [year, m] = monthKey.split("-");
@@ -981,6 +998,7 @@
             <div class="student-card-actions">
               <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(st.username)}">Editar rutina</button>
               <button type="button" class="btn btn-outline btn-sm" data-wa-student="${escapeHtml(st.username)}">WhatsApp</button>
+              <button type="button" class="btn btn-outline btn-sm" data-reset-pwd="${escapeHtml(st.username)}" data-reset-role="alumno">Resetear clave</button>
               <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(st.username)}" data-delete-role="alumno">Eliminar al alumno</button>
             </div>
           </div>
@@ -1020,6 +1038,7 @@
               <span>Clave actual: <strong>${escapeHtml(p.password)}</strong></span>
             </div>
             <div class="student-card-actions">
+              <button type="button" class="btn btn-outline btn-sm" data-reset-pwd="${escapeHtml(p.username)}" data-reset-role="profe">Resetear clave</button>
               <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(p.username)}" data-delete-role="profe">Eliminar al profesor</button>
             </div>
           </div>
@@ -1071,6 +1090,7 @@
                 <input type="checkbox" data-toggle-paid="${escapeHtml(a.username)}" ${paid ? "checked" : ""} />
                 <span>${paid ? "Cuota pagada" : "Tildar pagado"}</span>
               </label>
+              <button type="button" class="btn btn-outline btn-sm" data-reset-pwd="${escapeHtml(a.username)}" data-reset-role="alumno">Resetear clave</button>
               <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(a.username)}" data-delete-role="alumno">Eliminar al alumno</button>
             </div>
           </div>
@@ -1410,6 +1430,12 @@
     const deleteUserBtn = e.target.closest("[data-delete-user]");
     if (deleteUserBtn) {
       deleteUserAccount(deleteUserBtn.dataset.deleteUser, deleteUserBtn.dataset.deleteRole);
+      return;
+    }
+
+    const resetPwdBtn = e.target.closest("[data-reset-pwd]");
+    if (resetPwdBtn) {
+      resetUserPasswordToDni(resetPwdBtn.dataset.resetPwd, resetPwdBtn.dataset.resetRole);
       return;
     }
 
