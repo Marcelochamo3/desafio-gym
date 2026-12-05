@@ -232,6 +232,38 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
+  function formatMonthLabel(monthKey) {
+    if (!monthKey || !/^\d{4}-\d{2}$/.test(monthKey)) return monthKey || "";
+    const [year, m] = monthKey.split("-");
+    const months = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+    const idx = Number(m) - 1;
+    return `${months[idx] || m} ${year}`;
+  }
+
+  function formatShortDate(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+  }
+
+  function getStudentPaymentHistory(username) {
+    if (!username) return [];
+    const r =
+      session && session.role === "alumno" && session.username === username
+        ? routine
+        : routinesByStudent[username];
+    if (!r) return [];
+    const list = Array.isArray(r.paymentHistory) ? [...r.paymentHistory] : [];
+    if (r.paidMonth && !list.some((item) => item.month === r.paidMonth)) {
+      list.push({ month: r.paidMonth, paidAt: "" });
+    }
+    return list.sort((a, b) => (b.month || "").localeCompare(a.month || ""));
+  }
+
   function isStudentPaidCurrentMonth(username) {
     if (!username) return false;
     const monthKey = getCurrentMonthKey();
@@ -254,13 +286,25 @@
         targetRoutine.goal = student.goal || targetRoutine.goal;
       }
     }
-    targetRoutine.paidMonth = isPaid ? getCurrentMonthKey() : "";
+    const monthKey = getCurrentMonthKey();
+    targetRoutine.paidMonth = isPaid ? monthKey : "";
+    const history = Array.isArray(targetRoutine.paymentHistory)
+      ? targetRoutine.paymentHistory.filter((item) => item && item.month !== monthKey)
+      : [];
+    if (isPaid) {
+      history.unshift({ month: monthKey, paidAt: new Date().toISOString() });
+    }
+    history.sort((a, b) => (b.month || "").localeCompare(a.month || ""));
+    targetRoutine.paymentHistory = history;
+
     routinesByStudent[username] = targetRoutine;
     if (session && session.role === "alumno" && session.username === username) {
       routine.paidMonth = targetRoutine.paidMonth;
+      routine.paymentHistory = targetRoutine.paymentHistory;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(routine));
     } else if (selectedStudentUsername === username && routine) {
       routine.paidMonth = targetRoutine.paidMonth;
+      routine.paymentHistory = targetRoutine.paymentHistory;
     }
     saveRoutinesMap();
     sbUpsert(
@@ -920,16 +964,29 @@
           .join("")
       : `<div class="empty-state">Todavía no agregaste profesores.</div>`;
 
+    const currentMonthKey = getCurrentMonthKey();
+    const currentMonthLabel = formatMonthLabel(currentMonthKey);
+
     if (allAlumnos.length === 0) {
       adminStudentsList.innerHTML = `<div class="empty-state">Todavía no hay alumnos registrados.</div>`;
-      return;
-    }
+    } else {
+      adminStudentsList.innerHTML = alumnos.length
+        ? alumnos
+            .map((a) => {
+              const paid = isStudentPaidCurrentMonth(a.username);
+              const history = getStudentPaymentHistory(a.username);
+              const currentRecord = history.find((h) => h.month === currentMonthKey);
+              const paidDateStr = currentRecord && currentRecord.paidAt ? ` (${formatShortDate(currentRecord.paidAt)})` : "";
+              const historyHtml = history.length
+                ? `<div class="payment-history-pills">${history
+                    .map((h) => {
+                      const d = h.paidAt ? ` · ${formatShortDate(h.paidAt)}` : "";
+                      return `<span class="payment-pill">${escapeHtml(formatMonthLabel(h.month))}${escapeHtml(d)}</span>`;
+                    })
+                    .join("")}</div>`
+                : `<span>Sin pagos registrados todavía</span>`;
 
-    adminStudentsList.innerHTML = alumnos.length
-      ? alumnos
-          .map((a) => {
-            const paid = isStudentPaidCurrentMonth(a.username);
-            return `
+              return `
           <div class="student-card">
             <div class="student-card-top">
               <h4>${escapeHtml(a.fullName || a.username)}</h4>
@@ -939,6 +996,11 @@
               <span>DNI / Usuario: <strong>${escapeHtml(a.username)}</strong></span>
               <span>Clave actual: <strong>${escapeHtml(a.password)}</strong></span>
               <span>Objetivo: ${escapeHtml(a.goal || "Personalizado")}</span>
+              <span>Cuota ${escapeHtml(currentMonthLabel)}: <strong>${paid ? `Pagada${paidDateStr}` : "Pendiente"}</strong></span>
+            </div>
+            <div class="payment-history-inline">
+              <span>Historial de pagos:</span>
+              ${historyHtml}
             </div>
             <div class="student-card-actions">
               <label class="paid-check-label">
@@ -948,9 +1010,44 @@
             </div>
           </div>
         `;
-          })
-          .join("")
-      : `<div class="empty-state">No se encontraron alumnos con ese nombre o DNI.</div>`;
+            })
+            .join("")
+        : `<div class="empty-state">No se encontraron alumnos con ese nombre o DNI.</div>`;
+    }
+
+    const historyListEl = document.getElementById("admin-payments-history");
+    if (historyListEl) {
+      const allPayments = [];
+      allAlumnos.forEach((a) => {
+        getStudentPaymentHistory(a.username).forEach((h) => {
+          allPayments.push({
+            studentName: a.fullName || a.username,
+            dni: a.username,
+            month: h.month,
+            paidAt: h.paidAt || ""
+          });
+        });
+      });
+      allPayments.sort((a, b) => (b.paidAt || b.month).localeCompare(a.paidAt || a.month));
+      historyListEl.innerHTML = allPayments.length
+        ? allPayments
+            .map(
+              (p) => `
+            <div class="payment-history-row">
+              <div>
+                <strong>${escapeHtml(p.studentName)}</strong>
+                <span class="payment-history-meta"> · DNI ${escapeHtml(p.dni)}</span>
+              </div>
+              <div class="payment-history-pills">
+                <span class="payment-pill">${escapeHtml(formatMonthLabel(p.month))}</span>
+                ${p.paidAt ? `<span class="payment-history-meta">Pagado el ${escapeHtml(formatShortDate(p.paidAt))}</span>` : ""}
+              </div>
+            </div>
+          `
+            )
+            .join("")
+        : `<div class="empty-state">Todavía no hay pagos registrados en el historial.</div>`;
+    }
   }
 
   function renderAll() {

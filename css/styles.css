@@ -1400,3 +1400,60 @@ textarea:focus {
 .pwd-toggle-btn.is-visible {
   color: var(--cyan);
 }
+
+.payment-history-inline {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.payment-history-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.payment-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lime-soft);
+  border: 1px solid rgba(158, 230, 0, 0.35);
+  color: var(--lime);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.payment-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.payment-history-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.payment-history-row strong {
+  color: #fff;
+}
+
+.payment-history-meta {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
