@@ -202,8 +202,18 @@
   let selectedAuthRole = "profe";
   let authMode = "login"; // "login" | "register"
 
+  function buildAllExercises() {
+    const customMap = new Map(customExercises.map((e) => [e.id, e]));
+    const merged = window.DEFAULT_EXERCISES.map((d) => customMap.get(d.id) || d);
+    const defaultIds = new Set(window.DEFAULT_EXERCISES.map((d) => d.id));
+    customExercises.forEach((c) => {
+      if (!defaultIds.has(c.id)) merged.push(c);
+    });
+    return merged;
+  }
+
   let customExercises = loadCustomExercises();
-  let allExercises = [...window.DEFAULT_EXERCISES, ...customExercises];
+  let allExercises = buildAllExercises();
   let routinesByStudent = loadRoutinesMap();
   let selectedStudentUsername = getFirstStudentUsername();
   let routine = loadInitialRoutine();
@@ -213,6 +223,8 @@
   let searchQuery = "";
   let adminStudentSearch = "";
   let profeStudentSearch = "";
+  let profeHasSelectedStudent = false;
+  let editingExerciseId = null;
   let appSettings = loadAppSettings();
 
   function loadAppSettings() {
@@ -260,6 +272,7 @@
       saveRoutinesMap();
       sbDelete(SB_TABLES.routines, `student_username=eq.${encodeURIComponent(username)}`);
       if (selectedStudentUsername === username) {
+        profeHasSelectedStudent = false;
         selectedStudentUsername = getFirstStudentUsername();
         if (routinesByStudent[selectedStudentUsername]) {
           routine = routinesByStudent[selectedStudentUsername];
@@ -478,7 +491,7 @@
 
   function saveCustomExercises() {
     localStorage.setItem(CUSTOM_EX_KEY, JSON.stringify(customExercises));
-    allExercises = [...window.DEFAULT_EXERCISES, ...customExercises];
+    allExercises = buildAllExercises();
   }
 
   function loadInitialRoutine() {
@@ -653,6 +666,7 @@
     headerRoleBadge.className = `badge ${b.cls}`;
 
     if (user.role === "profe") {
+      profeHasSelectedStudent = false;
       selectStudentForBuilder(selectedStudentUsername);
       routine.coachName = user.fullName || routine.coachName;
     } else if (user.role === "alumno" && !window.location.hash.startsWith("#rutina=")) {
@@ -765,6 +779,7 @@
             </div>
             <div class="lib-actions">
               <button class="btn btn-ghost btn-sm" type="button" data-video="${escapeHtml(ex.id)}">Video</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-edit-ex="${escapeHtml(ex.id)}">Editar</button>
               <button class="btn btn-cyan btn-sm" type="button" data-add="${escapeHtml(ex.id)}">+ Sumar</button>
             </div>
           </div>
@@ -804,6 +819,7 @@
               </div>
               <div class="lib-actions">
                 <button class="btn btn-ghost btn-sm" type="button" data-video="${escapeHtml(ex.id)}">Video</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-edit-ex="${escapeHtml(ex.id)}">Editar</button>
                 <button class="btn btn-ghost btn-sm" type="button" data-remove="${escapeHtml(item.uid)}" title="Quitar">&times;</button>
               </div>
             </div>
@@ -1098,6 +1114,10 @@
   }
 
   function renderAll() {
+    const profeWorkspace = document.getElementById("profe-student-workspace");
+    if (profeWorkspace) {
+      profeWorkspace.style.display = profeHasSelectedStudent ? "" : "none";
+    }
     syncFormInputs();
     renderAdminView();
     renderStudentsList();
@@ -1327,17 +1347,37 @@
     showAuthScreen();
   });
 
+  let studentMetaSyncTimer = null;
+
+  function syncSelectedStudentUserMeta() {
+    if (!selectedStudentUsername) return;
+    const student = users.find((u) => u.username === selectedStudentUsername && u.role === "alumno");
+    if (!student) return;
+    student.fullName = routine.studentName || student.fullName;
+    student.phone = routine.studentPhone || "";
+    student.goal = routine.goal || student.goal;
+    saveUsers();
+    renderStudentsList();
+    clearTimeout(studentMetaSyncTimer);
+    studentMetaSyncTimer = setTimeout(() => {
+      sbUpsert(SB_TABLES.users, [userToDb(student)], "username");
+    }, 500);
+  }
+
   inputStudentName.addEventListener("input", (e) => {
     routine.studentName = e.target.value;
     saveRoutine();
+    syncSelectedStudentUserMeta();
   });
   inputStudentPhone.addEventListener("input", (e) => {
     routine.studentPhone = e.target.value;
     saveRoutine();
+    syncSelectedStudentUserMeta();
   });
   inputGoal.addEventListener("change", (e) => {
     routine.goal = e.target.value;
     saveRoutine();
+    syncSelectedStudentUserMeta();
   });
   inputCoachName.addEventListener("input", (e) => {
     routine.coachName = e.target.value;
@@ -1368,6 +1408,12 @@
     const deleteUserBtn = e.target.closest("[data-delete-user]");
     if (deleteUserBtn) {
       deleteUserAccount(deleteUserBtn.dataset.deleteUser, deleteUserBtn.dataset.deleteRole);
+      return;
+    }
+
+    const editExBtn = e.target.closest("[data-edit-ex]");
+    if (editExBtn) {
+      openExerciseModal(editExBtn.dataset.editEx);
       return;
     }
 
@@ -1430,9 +1476,12 @@
 
     const selectStudentBtn = e.target.closest("[data-select-student]");
     if (selectStudentBtn) {
+      profeHasSelectedStudent = true;
       selectStudentForBuilder(selectStudentBtn.dataset.selectStudent);
       renderAll();
-      showToast(`Editando rutina de ${routine.studentName}`);
+      const ws = document.getElementById("profe-student-workspace");
+      if (ws) ws.scrollIntoView({ behavior: "smooth", block: "start" });
+      showToast(`Editando rutina y datos de ${routine.studentName}`);
       return;
     }
 
@@ -1664,10 +1713,49 @@
     renderStudentView();
   });
 
-  document.getElementById("btn-open-custom-ex").addEventListener("click", () => {
+  function openExerciseModal(exId) {
+    const titleEl = document.getElementById("modal-custom-ex-title");
+    const btnEl = document.getElementById("btn-custom-ex-submit");
+    const formEl = document.getElementById("form-custom-ex");
+    if (exId) {
+      const ex = getExerciseById(exId);
+      editingExerciseId = ex.id;
+      if (titleEl) titleEl.textContent = "Editar Ejercicio";
+      if (btnEl) btnEl.textContent = "Guardar cambios";
+      document.getElementById("custom-ex-name").value = ex.name || "";
+      document.getElementById("custom-ex-muscle").value = ex.muscle || "Pecho";
+      document.getElementById("custom-ex-video").value = ex.videoUrl || "";
+      document.getElementById("custom-ex-tips").value = ex.tips || "";
+    } else {
+      editingExerciseId = null;
+      if (titleEl) titleEl.textContent = "Agregar Ejercicio";
+      if (btnEl) btnEl.textContent = "Guardar ejercicio";
+      if (formEl) formEl.reset();
+    }
     const modal = document.getElementById("modal-custom-ex");
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
+  }
+
+  const btnProfeBackStudents = document.getElementById("btn-profe-back-students");
+  if (btnProfeBackStudents) {
+    btnProfeBackStudents.addEventListener("click", () => {
+      profeHasSelectedStudent = false;
+      renderAll();
+    });
+  }
+
+  const btnProfeDeleteSelected = document.getElementById("btn-profe-delete-selected");
+  if (btnProfeDeleteSelected) {
+    btnProfeDeleteSelected.addEventListener("click", () => {
+      if (selectedStudentUsername) {
+        deleteUserAccount(selectedStudentUsername, "alumno");
+      }
+    });
+  }
+
+  document.getElementById("btn-open-custom-ex").addEventListener("click", () => {
+    openExerciseModal(null);
   });
 
   document.getElementById("form-custom-ex").addEventListener("submit", (e) => {
@@ -1677,6 +1765,34 @@
     const videoUrl = document.getElementById("custom-ex-video").value.trim();
     const tips = document.getElementById("custom-ex-tips").value.trim();
     if (!name) return;
+
+    if (editingExerciseId) {
+      const baseEx = getExerciseById(editingExerciseId);
+      const updatedEx = {
+        id: editingExerciseId,
+        name,
+        muscle,
+        videoUrl,
+        tips: tips || "Consultá la técnica con tu profe.",
+        defaultSets: baseEx.defaultSets || "3",
+        defaultReps: baseEx.defaultReps || "10-12",
+        defaultRest: baseEx.defaultRest || "60s"
+      };
+      const existingIdx = customExercises.findIndex((c) => c.id === editingExerciseId);
+      if (existingIdx >= 0) {
+        customExercises[existingIdx] = updatedEx;
+      } else {
+        customExercises.push(updatedEx);
+      }
+      saveCustomExercises();
+      sbUpsert(SB_TABLES.customExercises, [customExToDb(updatedEx)], "id");
+      editingExerciseId = null;
+      e.target.reset();
+      closeModal("modal-custom-ex");
+      renderAll();
+      showToast(`Ejercicio "${name}" actualizado`);
+      return;
+    }
 
     const newEx = {
       id: "custom-" + Date.now(),

@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=13" />
+  <link rel="stylesheet" href="./css/styles.css?v=14" />
 </head>
 
 <body>
@@ -218,12 +218,18 @@
           </div>
         </div>
 
-        <!-- Datos del Alumno -->
-        <div class="card card-glass">
-          <div class="card-header">
-            <h2>2. Datos del Alumno Seleccionado</h2>
-            <button id="btn-load-demo" class="btn btn-ghost btn-sm" type="button">Cargar ejemplo rápido</button>
-          </div>
+        <!-- Workspace oculto hasta seleccionar un alumno -->
+        <div id="profe-student-workspace" style="display: none;">
+          <!-- Datos del Alumno -->
+          <div class="card card-glass" style="margin-bottom: 20px;">
+            <div class="card-header">
+              <h2>2. Datos del Alumno Seleccionado</h2>
+              <div class="lib-actions">
+                <button id="btn-profe-back-students" class="btn btn-outline btn-sm" type="button">&larr; Volver a alumnos</button>
+                <button id="btn-load-demo" class="btn btn-ghost btn-sm" type="button">Cargar ejemplo rápido</button>
+                <button id="btn-profe-delete-selected" class="btn btn-danger-outline btn-sm" type="button">Eliminar alumno</button>
+              </div>
+            </div>
           <div class="form-grid">
             <div class="field">
               <label for="input-student-name">Nombre del alumno</label>
@@ -256,7 +262,7 @@
           <div class="card">
             <div class="card-header">
               <h2>2. Biblioteca de Ejercicios</h2>
-              <button id="btn-open-custom-ex" class="btn btn-outline btn-sm" type="button">+ Ejercicio propio</button>
+              <button id="btn-open-custom-ex" class="btn btn-outline btn-sm" type="button">+ Agregar ejercicio</button>
             </div>
 
             <div class="search-row">
@@ -310,6 +316,7 @@
               </button>
             </div>
           </div>
+        </div>
         </div>
       </section>
 
@@ -391,6 +398,7 @@
             <button id="btn-timer-reset" type="button" class="btn btn-ghost btn-sm">Reset</button>
           </div>
         </div>
+        </div>
       </section>
     </main>
 
@@ -449,13 +457,13 @@
     </div>
   </div>
 
-  <!-- Modal Agregar Ejercicio Propio -->
+  <!-- Modal Agregar / Editar Ejercicio -->
   <div id="modal-custom-ex" class="modal-backdrop" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-head">
         <div>
           <span class="badge badge-magenta">BIBLIOTECA</span>
-          <h3>Nuevo Ejercicio Personalizado</h3>
+          <h3 id="modal-custom-ex-title">Agregar Ejercicio</h3>
         </div>
         <button class="modal-close" type="button" data-close="modal-custom-ex" aria-label="Cerrar">&times;</button>
       </div>
@@ -485,7 +493,7 @@
         </div>
         <div class="modal-foot">
           <button type="button" class="btn btn-ghost" data-close="modal-custom-ex">Cancelar</button>
-          <button type="submit" class="btn btn-cyan">Guardar y agregar</button>
+          <button type="submit" id="btn-custom-ex-submit" class="btn btn-cyan">Guardar ejercicio</button>
         </div>
       </form>
     </div>
@@ -622,8 +630,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=13"></script>
-  <script src="./js/app.js?v=13"></script>
+  <script src="./js/exercises.js?v=14"></script>
+  <script src="./js/app.js?v=14"></script>
 </body>
 
 </html>
