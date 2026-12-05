@@ -1119,40 +1119,6 @@
             .join("")
         : `<div class="empty-state">No se encontraron alumnos con ese nombre o DNI.</div>`;
     }
-
-    const historyListEl = document.getElementById("admin-payments-history");
-    if (historyListEl) {
-      const allPayments = [];
-      allAlumnos.forEach((a) => {
-        getStudentPaymentHistory(a.username).forEach((h) => {
-          allPayments.push({
-            studentName: a.fullName || a.username,
-            dni: a.username,
-            month: h.month,
-            paidAt: h.paidAt || ""
-          });
-        });
-      });
-      allPayments.sort((a, b) => (b.paidAt || b.month).localeCompare(a.paidAt || a.month));
-      historyListEl.innerHTML = allPayments.length
-        ? allPayments
-            .map(
-              (p) => `
-            <div class="payment-history-row">
-              <div>
-                <strong>${escapeHtml(p.studentName)}</strong>
-                <span class="payment-history-meta"> · DNI ${escapeHtml(p.dni)}</span>
-              </div>
-              <div class="payment-history-pills">
-                <span class="payment-pill">${escapeHtml(formatMonthLabel(p.month))}</span>
-                ${p.paidAt ? `<span class="payment-history-meta">Pagado el ${escapeHtml(formatShortDate(p.paidAt))}</span>` : ""}
-              </div>
-            </div>
-          `
-            )
-            .join("")
-        : `<div class="empty-state">Todavía no hay pagos registrados en el historial.</div>`;
-    }
   }
 
   function renderAll() {
