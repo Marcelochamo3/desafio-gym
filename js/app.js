@@ -4,6 +4,8 @@
   const CUSTOM_EX_KEY = "desafio_gym_custom_ex_v1";
   const USERS_KEY = "desafio_gym_users_v1";
   const SESSION_KEY = "desafio_gym_session_v1";
+  const SETTINGS_KEY = "desafio_gym_settings_v1";
+  const SETTINGS_DOC_ID = "__app_settings__";
 
   // Supabase Cloud (tablas exclusivas desafio_gym_* para no interferir con otras apps)
   const SUPABASE_URL = "https://ultasamozpifbjdqlyvm.supabase.co";
@@ -138,7 +140,7 @@
       days: [
         {
           id: "day-1",
-          label: "Día 1 · Empuje (Pecho / Hombros / Tríceps)",
+          label: "Semana 1 · Empuje (Pecho / Hombros / Tríceps)",
           items: [
             makeRoutineItem("pecho-press-banca", "4", "8-10", "90s", "Controlar la bajada en 2 segundos"),
             makeRoutineItem("pecho-press-inclinado", "3", "10-12", "75s", ""),
@@ -148,7 +150,7 @@
         },
         {
           id: "day-2",
-          label: "Día 2 · Tracción (Espalda / Bíceps / Core)",
+          label: "Semana 2 · Tracción (Espalda / Bíceps / Core)",
           items: [
             makeRoutineItem("espalda-jalon-pecho", "4", "10-12", "75s", "Pecho bien arriba"),
             makeRoutineItem("espalda-remo-polea", "4", "10-12", "75s", ""),
@@ -158,7 +160,7 @@
         },
         {
           id: "day-3",
-          label: "Día 3 · Piernas Completas & Cardio",
+          label: "Semana 3 · Piernas Completas & Cardio",
           items: [
             makeRoutineItem("piernas-sentadilla", "4", "8-10", "120s", "Priorizar buena profundidad"),
             makeRoutineItem("piernas-prensa", "4", "10-12", "90s", ""),
@@ -197,6 +199,82 @@
   let activeDayIndex = 0;
   let activeMuscleFilter = "Todos";
   let searchQuery = "";
+  let adminStudentSearch = "";
+  let profeStudentSearch = "";
+  let appSettings = loadAppSettings();
+
+  function loadAppSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          return { cuotaAlertEnabled: parsed.cuotaAlertEnabled !== false };
+        }
+      }
+    } catch {
+      // fallback
+    }
+    return { cuotaAlertEnabled: true };
+  }
+
+  function saveAppSettings() {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
+  }
+
+  function getCurrentMonthKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function getTodayDateKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function isStudentPaidCurrentMonth(username) {
+    if (!username) return false;
+    const monthKey = getCurrentMonthKey();
+    if (session && session.role === "alumno" && session.username === username) {
+      return routine && routine.paidMonth === monthKey;
+    }
+    const r = routinesByStudent[username];
+    return Boolean(r && r.paidMonth === monthKey);
+  }
+
+  function setStudentPaidCurrentMonth(username, isPaid) {
+    if (!username) return;
+    const student = users.find((u) => u.username === username && u.role === "alumno");
+    let targetRoutine = routinesByStudent[username];
+    if (!targetRoutine) {
+      targetRoutine = createDefaultRoutine();
+      if (student) {
+        targetRoutine.studentName = student.fullName || student.username;
+        targetRoutine.studentPhone = student.phone || "";
+        targetRoutine.goal = student.goal || targetRoutine.goal;
+      }
+    }
+    targetRoutine.paidMonth = isPaid ? getCurrentMonthKey() : "";
+    routinesByStudent[username] = targetRoutine;
+    if (session && session.role === "alumno" && session.username === username) {
+      routine.paidMonth = targetRoutine.paidMonth;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(routine));
+    } else if (selectedStudentUsername === username && routine) {
+      routine.paidMonth = targetRoutine.paidMonth;
+    }
+    saveRoutinesMap();
+    sbUpsert(
+      SB_TABLES.routines,
+      [
+        {
+          student_username: username,
+          routine_data: targetRoutine,
+          updated_at: new Date().toISOString()
+        }
+      ],
+      "student_username"
+    );
+  }
 
   // Temporizador de descanso
   let timerSeconds = 60;
@@ -393,7 +471,10 @@
     const rows = await sbGet(SB_TABLES.routines, "?select=*");
     if (!Array.isArray(rows)) return false;
     rows.forEach((r) => {
-      if (r.student_username && r.routine_data && Array.isArray(r.routine_data.days)) {
+      if (r.student_username === SETTINGS_DOC_ID && r.routine_data && typeof r.routine_data === "object") {
+        appSettings = { cuotaAlertEnabled: r.routine_data.cuotaAlertEnabled !== false };
+        saveAppSettings();
+      } else if (r.student_username && r.routine_data && Array.isArray(r.routine_data.days)) {
         routinesByStudent[r.student_username] = r.routine_data;
       }
     });
@@ -605,7 +686,7 @@
   function renderDayTabs(container) {
     container.innerHTML = routine.days
       .map((day, idx) => {
-        const shortName = `Día ${idx + 1}`;
+        const shortName = `Semana ${idx + 1}`;
         return `<button type="button" class="day-tab ${idx === activeDayIndex ? "active" : ""}" data-day-idx="${idx}">${shortName} (${day.items.length})</button>`;
       })
       .join("");
@@ -669,7 +750,42 @@
     const day = routine.days[activeDayIndex];
     if (!day) return;
 
-    document.getElementById("student-day-heading").textContent = day.label || `Día ${activeDayIndex + 1}`;
+    document.getElementById("student-day-heading").textContent = day.label || `Semana ${activeDayIndex + 1}`;
+
+    // Alerta de cuota (solo alumno, días 1 al 10, si está activada por admin y no pagó)
+    const cuotaAlertEl = document.getElementById("student-cuota-alert");
+    const cuotaPaidCheck = document.getElementById("student-cuota-paid-check");
+    if (cuotaAlertEl) {
+      const dayOfMonth = new Date().getDate();
+      const isAlumno = session && session.role === "alumno";
+      const isPaid = isAlumno && isStudentPaidCurrentMonth(session.username);
+      const shouldShowAlert =
+        isAlumno &&
+        appSettings.cuotaAlertEnabled !== false &&
+        dayOfMonth >= 1 &&
+        dayOfMonth <= 10 &&
+        !isPaid;
+      cuotaAlertEl.style.display = shouldShowAlert ? "flex" : "none";
+      if (cuotaPaidCheck) cuotaPaidCheck.checked = isPaid;
+    }
+
+    // Barra de progreso de asistencia (solo alumno)
+    const attTitleEl = document.getElementById("student-attendance-title");
+    const attFillEl = document.getElementById("student-attendance-fill");
+    const btnCheckin = document.getElementById("btn-student-checkin");
+    if (attTitleEl && attFillEl && btnCheckin) {
+      const dates = Array.isArray(routine.attendanceDates) ? routine.attendanceDates : [];
+      const monthKey = getCurrentMonthKey();
+      const todayKey = getTodayDateKey();
+      const monthCount = dates.filter((d) => typeof d === "string" && d.startsWith(monthKey)).length;
+      const targetDays = 12;
+      const attPct = Math.min(100, Math.round((monthCount / targetDays) * 100));
+      attTitleEl.textContent = `${monthCount} / ${targetDays} días este mes (${attPct}%)`;
+      attFillEl.style.width = `${attPct}%`;
+      const checkedToday = dates.includes(todayKey);
+      btnCheckin.textContent = checkedToday ? "✓ Asistencia registrada hoy" : "Registrar asistencia hoy";
+      btnCheckin.disabled = checkedToday;
+    }
 
     const total = day.items.length;
     const doneCount = day.items.filter((i) => i.done).length;
@@ -714,11 +830,26 @@
       .join("");
   }
 
+  function matchesStudentQuery(user, q) {
+    const query = (q || "").trim().toLowerCase();
+    if (!query) return true;
+    return (
+      (user.fullName || "").toLowerCase().includes(query) ||
+      (user.username || "").toLowerCase().includes(query) ||
+      (user.dni || "").toLowerCase().includes(query)
+    );
+  }
+
   function renderStudentsList() {
     if (!studentsListEl) return;
-    const students = users.filter((u) => u.role === "alumno");
-    if (students.length === 0) {
+    const allStudents = users.filter((u) => u.role === "alumno");
+    const students = allStudents.filter((u) => matchesStudentQuery(u, profeStudentSearch));
+    if (allStudents.length === 0) {
       studentsListEl.innerHTML = `<div class="empty-state">Todavía no creaste cuentas de alumnos. Tocá <strong>+ Crear cuenta de alumno</strong>.</div>`;
+      return;
+    }
+    if (students.length === 0) {
+      studentsListEl.innerHTML = `<div class="empty-state">No se encontraron alumnos con ese nombre o DNI.</div>`;
       return;
     }
     studentsListEl.innerHTML = students
@@ -727,6 +858,7 @@
         const stRoutine = routinesByStudent[st.username];
         const exCount = stRoutine ? stRoutine.days.reduce((a, d) => a + d.items.length, 0) : 0;
         const daysCount = stRoutine ? stRoutine.days.length : 0;
+        const paid = isStudentPaidCurrentMonth(st.username);
         return `
           <div class="student-card ${isActive ? "active" : ""}" data-select-student="${escapeHtml(st.username)}">
             <div class="student-card-top">
@@ -736,7 +868,7 @@
             <div class="student-card-meta">
               <span>Usuario: <strong>${escapeHtml(st.username)}</strong> · Clave: <strong>${escapeHtml(st.password)}</strong></span>
               <span>Objetivo: ${escapeHtml(st.goal || "Personalizado")}</span>
-              <span>${daysCount} días · ${exCount} ejercicios asignados</span>
+              <span>${daysCount} semanas · ${exCount} ejercicios · Cuota: <strong>${paid ? "Pagada" : "Pendiente"}</strong></span>
             </div>
             <div class="student-card-actions">
               <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(st.username)}">Editar rutina</button>
@@ -751,10 +883,19 @@
   function renderAdminView() {
     if (!adminProfesList || !adminStudentsList) return;
     const profes = users.filter((u) => u.role === "profe");
-    const alumnos = users.filter((u) => u.role === "alumno");
+    const allAlumnos = users.filter((u) => u.role === "alumno");
+    const alumnos = allAlumnos.filter((u) => matchesStudentQuery(u, adminStudentSearch));
+
+    const toggleEl = document.getElementById("toggle-admin-cuota-alert");
+    const toggleLabelEl = document.getElementById("toggle-admin-cuota-label");
+    if (toggleEl) toggleEl.checked = appSettings.cuotaAlertEnabled !== false;
+    if (toggleLabelEl) {
+      toggleLabelEl.textContent =
+        appSettings.cuotaAlertEnabled !== false ? "Alerta de cuota activada" : "Alerta de cuota desactivada";
+    }
 
     document.getElementById("admin-stat-profes").textContent = String(profes.length);
-    document.getElementById("admin-stat-alumnos").textContent = String(alumnos.length);
+    document.getElementById("admin-stat-alumnos").textContent = String(allAlumnos.length);
 
     adminProfesList.innerHTML = profes.length
       ? profes
@@ -775,25 +916,37 @@
           .join("")
       : `<div class="empty-state">Todavía no agregaste profesores.</div>`;
 
+    if (allAlumnos.length === 0) {
+      adminStudentsList.innerHTML = `<div class="empty-state">Todavía no hay alumnos registrados.</div>`;
+      return;
+    }
+
     adminStudentsList.innerHTML = alumnos.length
       ? alumnos
-          .map(
-            (a) => `
+          .map((a) => {
+            const paid = isStudentPaidCurrentMonth(a.username);
+            return `
           <div class="student-card">
             <div class="student-card-top">
               <h4>${escapeHtml(a.fullName || a.username)}</h4>
-              <span class="badge badge-lime">ALUMNO</span>
+              <span class="badge ${paid ? "badge-lime" : "badge-magenta"}">${paid ? "PAGADO" : "PENDIENTE"}</span>
             </div>
             <div class="student-card-meta">
               <span>DNI / Usuario: <strong>${escapeHtml(a.username)}</strong></span>
               <span>Clave actual: <strong>${escapeHtml(a.password)}</strong></span>
               <span>Objetivo: ${escapeHtml(a.goal || "Personalizado")}</span>
             </div>
+            <div class="student-card-actions">
+              <label class="paid-check-label">
+                <input type="checkbox" data-toggle-paid="${escapeHtml(a.username)}" ${paid ? "checked" : ""} />
+                <span>${paid ? "Cuota pagada" : "Tildar pagado"}</span>
+              </label>
+            </div>
           </div>
-        `
-          )
+        `;
+          })
           .join("")
-      : `<div class="empty-state">Todavía no hay alumnos registrados.</div>`;
+      : `<div class="empty-state">No se encontraron alumnos con ese nombre o DNI.</div>`;
   }
 
   function renderAll() {
@@ -1145,14 +1298,86 @@
     const nextNum = routine.days.length + 1;
     routine.days.push({
       id: `day-${nextNum}`,
-      label: `Día ${nextNum} · Entrenamiento`,
+      label: `Semana ${nextNum} · Entrenamiento`,
       items: []
     });
     activeDayIndex = routine.days.length - 1;
     saveRoutine();
     renderAll();
-    showToast(`Día ${nextNum} agregado`);
+    showToast(`Semana ${nextNum} agregada`);
   });
+
+  const adminSearchInput = document.getElementById("admin-search-student");
+  if (adminSearchInput) {
+    adminSearchInput.addEventListener("input", (e) => {
+      adminStudentSearch = e.target.value;
+      renderAdminView();
+    });
+  }
+
+  const profeSearchInput = document.getElementById("profe-search-student");
+  if (profeSearchInput) {
+    profeSearchInput.addEventListener("input", (e) => {
+      profeStudentSearch = e.target.value;
+      renderStudentsList();
+    });
+  }
+
+  const toggleCuotaAlert = document.getElementById("toggle-admin-cuota-alert");
+  if (toggleCuotaAlert) {
+    toggleCuotaAlert.addEventListener("change", (e) => {
+      appSettings.cuotaAlertEnabled = e.target.checked;
+      saveAppSettings();
+      sbUpsert(
+        SB_TABLES.routines,
+        [
+          {
+            student_username: SETTINGS_DOC_ID,
+            routine_data: appSettings,
+            updated_at: new Date().toISOString()
+          }
+        ],
+        "student_username"
+      );
+      renderAll();
+      showToast(appSettings.cuotaAlertEnabled ? "Alerta de cuota activada" : "Alerta de cuota desactivada");
+    });
+  }
+
+  document.addEventListener("change", (e) => {
+    const paidInput = e.target.closest("[data-toggle-paid]");
+    if (paidInput) {
+      const username = paidInput.dataset.togglePaid;
+      setStudentPaidCurrentMonth(username, paidInput.checked);
+      renderAll();
+      showToast(paidInput.checked ? "Cuota marcada como pagada" : "Cuota marcada como pendiente");
+    }
+  });
+
+  const studentCuotaPaidCheck = document.getElementById("student-cuota-paid-check");
+  if (studentCuotaPaidCheck) {
+    studentCuotaPaidCheck.addEventListener("change", (e) => {
+      if (session && session.role === "alumno") {
+        setStudentPaidCurrentMonth(session.username, e.target.checked);
+        renderAll();
+        showToast(e.target.checked ? "¡Pago de cuota registrado!" : "Cuota marcada como pendiente");
+      }
+    });
+  }
+
+  const btnStudentCheckin = document.getElementById("btn-student-checkin");
+  if (btnStudentCheckin) {
+    btnStudentCheckin.addEventListener("click", () => {
+      if (!Array.isArray(routine.attendanceDates)) routine.attendanceDates = [];
+      const todayKey = getTodayDateKey();
+      if (!routine.attendanceDates.includes(todayKey)) {
+        routine.attendanceDates.push(todayKey);
+        saveRoutine();
+        renderStudentView();
+        showToast("¡Asistencia de hoy registrada!");
+      }
+    });
+  }
 
   document.getElementById("btn-load-demo").addEventListener("click", () => {
     routine = createDefaultRoutine();

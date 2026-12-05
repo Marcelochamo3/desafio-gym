@@ -1286,3 +1286,86 @@ textarea:focus {
   font-size: 1rem;
   font-weight: 700;
 }
+
+.admin-switch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.admin-switch-wrap input[type="checkbox"],
+.paid-check-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--lime);
+  cursor: pointer;
+}
+
+.paid-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--lime);
+  white-space: nowrap;
+}
+
+.cuota-alert-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(230, 0, 126, 0.2), rgba(20, 20, 26, 0.95));
+  border: 1px solid rgba(230, 0, 126, 0.55);
+}
+
+.cuota-alert-copy h3 {
+  font-size: 1.2rem;
+  margin: 6px 0 4px;
+}
+
+.cuota-alert-copy p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.attendance-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.attendance-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.attendance-top h3 {
+  font-size: 1.25rem;
+  margin: 6px 0 2px;
+}
+
+.attendance-fill {
+  background: linear-gradient(90deg, var(--lime), var(--cyan));
+}
