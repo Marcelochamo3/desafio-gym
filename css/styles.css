@@ -1660,8 +1660,8 @@ textarea:focus {
 
 .editing-sticky-banner {
   position: sticky;
-  top: 86px;
-  z-index: 30;
+  top: 120px;
+  z-index: 35;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

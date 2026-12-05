@@ -1306,6 +1306,14 @@
     }
   }
 
+  function updateStickyBannerOffset() {
+    const banner = document.getElementById("profe-editing-banner");
+    const header = document.querySelector(".app-header");
+    if (banner && header) {
+      banner.style.top = `${header.offsetHeight + 8}px`;
+    }
+  }
+
   function renderAll() {
     const profeStudentsPanel = document.getElementById("profe-students-panel");
     const profeLibraryPanel = document.getElementById("profe-library-panel");
@@ -1325,6 +1333,7 @@
     if (profeEditingName) {
       profeEditingName.textContent = `${routine.studentName || selectedStudentUsername || "Alumno"} (DNI ${selectedStudentUsername || "-"})`;
     }
+    updateStickyBannerOffset();
     document.querySelectorAll("[data-profe-section]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.profeSection === activeProfeSection);
     });
@@ -2181,6 +2190,8 @@
     timerSeconds = 60;
     updateTimerDisplay();
   });
+
+  window.addEventListener("resize", updateStickyBannerOffset);
 
   // Init
   updateTimerDisplay();
