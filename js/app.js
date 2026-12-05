@@ -1380,45 +1380,27 @@
 
   function renderNotifications() {
     const notif = appSettings.activeNotification;
-    const dismissedId = localStorage.getItem(DISMISSED_NOTIF_KEY);
-    const shouldShow = Boolean(notif && notif.message && dismissedId !== notif.id);
-
-    const mainBanner = document.getElementById("main-notif-banner");
-    if (mainBanner) {
-      mainBanner.style.display = shouldShow ? "flex" : "none";
-      if (shouldShow) {
-        document.getElementById("main-notif-title").textContent = notif.title || "Aviso de Desafío Gimnasio";
-        document.getElementById("main-notif-msg").textContent = notif.message;
-      }
-    }
+    const hasNotif = Boolean(notif && notif.message);
 
     const studentBanner = document.getElementById("student-notif-banner");
     if (studentBanner) {
-      const showForStudent = shouldShow && session && session.role === "alumno";
+      const showForStudent = hasNotif && session && session.role === "alumno";
       studentBanner.style.display = showForStudent ? "flex" : "none";
       if (showForStudent) {
         document.getElementById("student-notif-title").textContent = notif.title || "Aviso de Desafío Gimnasio";
         document.getElementById("student-notif-msg").textContent = notif.message;
-      }
-      const enableBtn = document.getElementById("btn-enable-phone-notifs");
-      if (enableBtn) {
-        const canAsk =
-          "Notification" in window &&
-          Notification.permission === "default" &&
-          !(window.Capacitor && window.Capacitor.Plugins);
-        enableBtn.style.display = canAsk ? "inline-flex" : "none";
       }
     }
 
     const adminPreview = document.getElementById("admin-notif-preview");
     if (adminPreview) {
       adminPreview.textContent =
-        notif && notif.message
+        hasNotif
           ? `Aviso activo (${formatShortDate(notif.createdAt)}): "${notif.title || "Aviso"} — ${notif.message}"`
           : "No hay ningún aviso publicado actualmente.";
     }
 
-    if (notif && notif.message && (!session || session.role === "alumno")) {
+    if (hasNotif && session && session.role === "alumno") {
       triggerPhoneNotification(notif);
     }
   }
