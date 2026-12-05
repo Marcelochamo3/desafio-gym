@@ -900,12 +900,8 @@
       if (cuotaPaidCheck) cuotaPaidCheck.checked = isPaid;
       const mpBtn = document.getElementById("btn-student-mp-pay");
       if (mpBtn) {
-        if (appSettings.mpLink) {
-          mpBtn.href = appSettings.mpLink;
-          mpBtn.style.display = "inline-flex";
-        } else {
-          mpBtn.style.display = "none";
-        }
+        mpBtn.href = appSettings.mpLink || "#";
+        mpBtn.style.display = "inline-flex";
       }
     }
 
@@ -1604,6 +1600,16 @@
       );
       renderAll();
       showToast(appSettings.cuotaAlertEnabled ? "Alerta de cuota activada" : "Alerta de cuota desactivada");
+    });
+  }
+
+  const btnStudentMpPay = document.getElementById("btn-student-mp-pay");
+  if (btnStudentMpPay) {
+    btnStudentMpPay.addEventListener("click", (e) => {
+      if (!appSettings.mpLink) {
+        e.preventDefault();
+        showToast("El administrador aún no cargó el link de Mercado Pago");
+      }
     });
   }
 
