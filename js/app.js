@@ -9,6 +9,10 @@
   const DEFAULT_MP_LINK = "https://mpago.la/1BR2mpG";
   const DISMISSED_NOTIF_KEY = "desafio_gym_dismissed_notif_v1";
   const LAST_PUSHED_NOTIF_KEY = "desafio_gym_last_pushed_notif_v1";
+  const ADMIN_SECTION_KEY = "desafio_gym_admin_section_v1";
+  const PROFE_SECTION_KEY = "desafio_gym_profe_section_v1";
+  const PROFE_EDITING_KEY = "desafio_gym_profe_editing_v1";
+  const ACTIVE_DAY_KEY = "desafio_gym_active_day_v1";
 
   // Supabase Cloud (tablas exclusivas desafio_gym_* para no interferir con otras apps)
   const SUPABASE_URL = "https://ultasamozpifbjdqlyvm.supabase.co";
@@ -241,20 +245,20 @@
   let customExercises = loadCustomExercises();
   let allExercises = buildAllExercises();
   let routinesByStudent = loadRoutinesMap();
-  let selectedStudentUsername = getFirstStudentUsername();
+  let selectedStudentUsername = localStorage.getItem(PROFE_EDITING_KEY) || getFirstStudentUsername();
   let routine = loadInitialRoutine();
   let activeRole = session ? session.role : detectInitialRole();
-  let activeDayIndex = 0;
+  let activeDayIndex = Number(localStorage.getItem(ACTIVE_DAY_KEY)) || 0;
   let activeMuscleFilter = "Todos";
   let searchQuery = "";
   let adminStudentSearch = "";
   let profeStudentSearch = "";
-  let profeHasSelectedStudent = false;
-  let activeProfeSection = "alumnos";
+  let profeHasSelectedStudent = Boolean(localStorage.getItem(PROFE_EDITING_KEY));
+  let activeProfeSection = localStorage.getItem(PROFE_SECTION_KEY) || "alumnos";
   let pickExMuscle = "Todos";
   let pickExQuery = "";
   let editingExerciseId = null;
-  let activeAdminSection = "alumnos";
+  let activeAdminSection = localStorage.getItem(ADMIN_SECTION_KEY) || "alumnos";
   let selectedCuotasMonth = getCurrentMonthKey();
 
   function saveAppSettings() {
@@ -288,6 +292,7 @@
       sbDelete(SB_TABLES.routines, `student_username=eq.${encodeURIComponent(username)}`);
       if (selectedStudentUsername === username) {
         profeHasSelectedStudent = false;
+        localStorage.removeItem(PROFE_EDITING_KEY);
         selectedStudentUsername = getFirstStudentUsername();
         if (routinesByStudent[selectedStudentUsername]) {
           routine = routinesByStudent[selectedStudentUsername];
@@ -732,9 +737,13 @@
     headerRoleBadge.className = `badge ${b.cls}`;
 
     if (user.role === "profe") {
-      activeProfeSection = "alumnos";
-      profeHasSelectedStudent = false;
-      selectStudentForBuilder(selectedStudentUsername);
+      activeProfeSection = localStorage.getItem(PROFE_SECTION_KEY) || "alumnos";
+      const savedEditing = localStorage.getItem(PROFE_EDITING_KEY);
+      profeHasSelectedStudent = Boolean(savedEditing && users.some((u) => u.username === savedEditing && u.role === "alumno"));
+      if (profeHasSelectedStudent) {
+        selectedStudentUsername = savedEditing;
+      }
+      selectStudentForBuilder(selectedStudentUsername, true);
       routine.coachName = user.fullName || routine.coachName;
     } else if (user.role === "alumno" && !window.location.hash.startsWith("#rutina=")) {
       if (routinesByStudent[user.username]) {
@@ -750,7 +759,7 @@
     setRole(user.role);
   }
 
-  function selectStudentForBuilder(username) {
+  function selectStudentForBuilder(username, preserveDay) {
     const student = users.find((u) => u.username === username && u.role === "alumno");
     if (!student) return;
     selectedStudentUsername = student.username;
@@ -765,7 +774,12 @@
       routinesByStudent[student.username] = routine;
       saveRoutinesMap();
     }
-    activeDayIndex = 0;
+    if (preserveDay) {
+      if (activeDayIndex >= routine.days.length) activeDayIndex = 0;
+    } else {
+      activeDayIndex = 0;
+      localStorage.setItem(ACTIVE_DAY_KEY, "0");
+    }
   }
 
   function showAuthScreen(preselectRole) {
@@ -1795,6 +1809,7 @@
     const dayBtn = e.target.closest("[data-day-idx]");
     if (dayBtn) {
       activeDayIndex = Number(dayBtn.dataset.dayIdx) || 0;
+      localStorage.setItem(ACTIVE_DAY_KEY, String(activeDayIndex));
       renderAll();
       return;
     }
@@ -1814,6 +1829,7 @@
     const selectStudentBtn = e.target.closest("[data-select-student]");
     if (selectStudentBtn) {
       profeHasSelectedStudent = true;
+      localStorage.setItem(PROFE_EDITING_KEY, selectStudentBtn.dataset.selectStudent);
       selectStudentForBuilder(selectStudentBtn.dataset.selectStudent);
       renderAll();
       const ws = document.getElementById("profe-student-workspace");
@@ -1941,6 +1957,7 @@
       const item = e.target.closest("[data-admin-section]");
       if (!item) return;
       activeAdminSection = item.dataset.adminSection;
+      localStorage.setItem(ADMIN_SECTION_KEY, activeAdminSection);
       adminDrawer.classList.remove("open");
       btnAdminMenu.classList.remove("open");
       btnAdminMenu.setAttribute("aria-expanded", "false");
@@ -2017,7 +2034,9 @@
       const item = e.target.closest("[data-profe-section]");
       if (!item) return;
       activeProfeSection = item.dataset.profeSection;
+      localStorage.setItem(PROFE_SECTION_KEY, activeProfeSection);
       profeHasSelectedStudent = false;
+      localStorage.removeItem(PROFE_EDITING_KEY);
       profeDrawer.classList.remove("open");
       btnProfeMenu.classList.remove("open");
       btnProfeMenu.setAttribute("aria-expanded", "false");
@@ -2193,6 +2212,7 @@
   if (btnProfeBackStudents) {
     btnProfeBackStudents.addEventListener("click", () => {
       profeHasSelectedStudent = false;
+      localStorage.removeItem(PROFE_EDITING_KEY);
       renderAll();
     });
   }
