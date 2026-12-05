@@ -103,7 +103,6 @@
   const authPassword = document.getElementById("auth-password");
   const authError = document.getElementById("auth-error");
   const btnAuthSubmit = document.getElementById("btn-auth-submit");
-  const authDemoHint = document.getElementById("auth-demo-hint");
   const headerUserLabel = document.getElementById("header-user-label");
   const headerRoleBadge = document.getElementById("header-role-badge");
 
@@ -354,7 +353,6 @@
     authRolePill.textContent = cfg.pill;
     authRolePill.className = `badge ${cfg.badge}`;
     btnAuthSubmit.className = `btn ${cfg.btn}`;
-    authDemoHint.innerHTML = cfg.hint;
     authError.textContent = "";
     authUsername.value = "";
     authPassword.value = "";
@@ -760,24 +758,10 @@
     authError.textContent = "";
   });
 
-  document.getElementById("btn-auth-demo").addEventListener("click", () => {
-    if (selectedAuthRole === "admin") {
-      authUsername.value = "quinta";
-      authPassword.value = "cascarilla";
-    } else if (selectedAuthRole === "profe") {
-      authUsername.value = "30111222";
-      authPassword.value = "30111222";
-    } else {
-      authUsername.value = "40111222";
-      authPassword.value = "40111222";
-    }
-    authError.textContent = "";
-  });
-
   document.getElementById("auth-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const username = authUsername.value.trim().toLowerCase();
-    const password = authPassword.value;
+    const password = authPassword.value.trim();
 
     if (!username || !password) {
       authError.textContent = "Completá usuario/DNI y contraseña.";
@@ -785,7 +769,7 @@
     }
 
     const found = users.find(
-      (u) => u.username === username && u.password === password && u.role === selectedAuthRole
+      (u) => u.username.toLowerCase() === username && u.password === password && u.role === selectedAuthRole
     );
     if (!found) {
       authError.textContent = "Usuario/DNI, contraseña o perfil incorrecto.";
