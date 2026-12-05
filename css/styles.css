@@ -1409,6 +1409,37 @@ textarea:focus {
   background: linear-gradient(90deg, var(--lime), var(--cyan));
 }
 
+.compact-progress-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.compact-progress-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.compact-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.compact-progress-head strong {
+  color: var(--lime);
+}
+
+@media (max-width: 640px) {
+  .compact-progress-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
 .password-wrap {
   position: relative;
   display: flex;

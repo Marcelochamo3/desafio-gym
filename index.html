@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=46" />
+  <link rel="stylesheet" href="./css/styles.css?v=47" />
 </head>
 
 <body>
@@ -436,35 +436,34 @@
           </div>
         </div>
 
-        <div class="student-header-card">
-          <div class="student-greeting">
-            <span class="badge badge-lime">TU RUTINA PERSONALIZADA</span>
-            <h1 id="student-view-title">¡Hola, Lucas Fernández!</h1>
-            <p id="student-view-meta">Objetivo: Hipertrofia &amp; Masa Muscular · Profe: Staff Desafío</p>
-          </div>
-          <div class="progress-ring-box">
-            <div class="progress-text">
-              <strong id="student-progress-pct">0%</strong>
-              <span>Completado hoy</span>
-            </div>
-            <div class="progress-bar-track">
-              <div id="student-progress-fill" class="progress-bar-fill" style="width: 0%"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Barra de Progreso de Asistencia (solo Alumno) -->
+        <!-- Tarjeta Unificada: Rutina y Asistencia del Mes (solo Alumno) -->
         <div class="card card-glass attendance-card">
           <div class="attendance-top">
             <div>
               <span id="student-attendance-badge" class="badge badge-cyan">ASISTENCIA DEL MES</span>
               <h3 id="student-attendance-title">0 / 12 días este mes</h3>
-              <p class="card-sub" id="student-attendance-sub">Registrá cada día que venís a entrenar al gimnasio.</p>
+              <p class="card-sub" id="student-view-meta">Objetivo: Hipertrofia &amp; Masa Muscular · Profe: Staff Desafío</p>
             </div>
             <button id="btn-student-checkin" type="button" class="btn btn-lime btn-sm">Registrar asistencia hoy</button>
           </div>
-          <div class="progress-bar-track">
-            <div id="student-attendance-fill" class="progress-bar-fill attendance-fill" style="width: 0%"></div>
+          <div class="compact-progress-grid">
+            <div class="compact-progress-item">
+              <div class="compact-progress-head">
+                <span>Asistencia del mes</span>
+              </div>
+              <div class="progress-bar-track">
+                <div id="student-attendance-fill" class="progress-bar-fill attendance-fill" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="compact-progress-item">
+              <div class="compact-progress-head">
+                <span>Rutina de hoy</span>
+                <strong id="student-progress-pct">0%</strong>
+              </div>
+              <div class="progress-bar-track">
+                <div id="student-progress-fill" class="progress-bar-fill" style="width: 0%"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -771,8 +770,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=46"></script>
-  <script src="./js/app.js?v=46"></script>
+  <script src="./js/exercises.js?v=47"></script>
+  <script src="./js/app.js?v=47"></script>
 </body>
 
 </html>

@@ -722,7 +722,10 @@
   function enterAppWithSession(user) {
     authScreen.classList.remove("active");
     appShell.style.display = "flex";
-    headerUserLabel.textContent = user.fullName || user.username;
+    headerUserLabel.textContent =
+      user.role === "alumno"
+        ? `¡Hola, ${user.fullName || user.username}!`
+        : user.fullName || user.username;
     const badgeMap = {
       admin: { text: "ADMINISTRADOR", cls: "badge-magenta" },
       profe: { text: "ENTRENADOR", cls: "badge-cyan" },
@@ -996,7 +999,11 @@
 
   function renderStudentView() {
     const name = routine.studentName.trim() || "Atleta";
-    document.getElementById("student-view-title").textContent = `¡Hola, ${name}!`;
+    const titleEl = document.getElementById("student-view-title");
+    if (titleEl) titleEl.textContent = `¡Hola, ${name}!`;
+    if (session && session.role === "alumno") {
+      headerUserLabel.textContent = `¡Hola, ${name}!`;
+    }
     document.getElementById("student-view-meta").textContent =
       `Objetivo: ${routine.goal} · Profe: ${routine.coachName || "Staff Desafío"}`;
 
