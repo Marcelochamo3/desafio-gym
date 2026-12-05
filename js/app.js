@@ -2188,12 +2188,6 @@
     });
   }
 
-  document.getElementById("btn-assign-student").addEventListener("click", () => {
-    saveRoutine();
-    renderStudentsList();
-    showToast(`Rutina enviada a la cuenta de ${routine.studentName}`);
-  });
-
   function openNewStudentModal() {
     document.getElementById("new-student-error").textContent = "";
     const modal = document.getElementById("modal-new-student");
@@ -2284,12 +2278,6 @@
     const text = document.getElementById("whatsapp-preview-text").value;
     await navigator.clipboard.writeText(text);
     showToast("Mensaje copiado para WhatsApp");
-  });
-
-  document.getElementById("btn-copy-link").addEventListener("click", async () => {
-    const url = generateShareUrl();
-    await navigator.clipboard.writeText(url);
-    showToast("Link de rutina copiado al portapapeles");
   });
 
   document.getElementById("btn-reset-day").addEventListener("click", () => {
