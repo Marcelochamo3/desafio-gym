@@ -5,6 +5,115 @@
   const USERS_KEY = "desafio_gym_users_v1";
   const SESSION_KEY = "desafio_gym_session_v1";
 
+  // Supabase Cloud (tablas exclusivas desafio_gym_* para no interferir con otras apps)
+  const SUPABASE_URL = "https://ultasamozpifbjdqlyvm.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_cDgHMxpEoJBOoYrtedfPPA_GlqjYHq5";
+  const SB_TABLES = {
+    users: "desafio_gym_users",
+    routines: "desafio_gym_routines",
+    customExercises: "desafio_gym_custom_exercises"
+  };
+
+  function sbHeaders(extra) {
+    return Object.assign(
+      {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json"
+      },
+      extra || {}
+    );
+  }
+
+  async function sbGet(table, query) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}${query || ""}`, {
+        headers: sbHeaders()
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
+
+  async function sbUpsert(table, rows, onConflict) {
+    try {
+      const qs = onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : "";
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}${qs}`, {
+        method: "POST",
+        headers: sbHeaders({ Prefer: "resolution=merge-duplicates,return=minimal" }),
+        body: JSON.stringify(rows)
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function sbPatch(table, filterQuery, payload) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${filterQuery}`, {
+        method: "PATCH",
+        headers: sbHeaders({ Prefer: "return=minimal" }),
+        body: JSON.stringify(payload)
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function userToDb(u) {
+    return {
+      username: u.username,
+      password: u.password,
+      role: u.role,
+      full_name: u.fullName || "",
+      dni: u.dni || "",
+      phone: u.phone || "",
+      goal: u.goal || ""
+    };
+  }
+
+  function dbToUser(r) {
+    return {
+      username: r.username,
+      password: r.password,
+      role: r.role,
+      fullName: r.full_name || r.username,
+      dni: r.dni || "",
+      phone: r.phone || "",
+      goal: r.goal || ""
+    };
+  }
+
+  function customExToDb(ex) {
+    return {
+      id: ex.id,
+      name: ex.name,
+      muscle: ex.muscle,
+      video_url: ex.videoUrl || "",
+      tips: ex.tips || "",
+      default_sets: ex.defaultSets || "3",
+      default_reps: ex.defaultReps || "10-12",
+      default_rest: ex.defaultRest || "60s"
+    };
+  }
+
+  function dbToCustomEx(r) {
+    return {
+      id: r.id,
+      name: r.name,
+      muscle: r.muscle,
+      videoUrl: r.video_url || "",
+      tips: r.tips || "",
+      defaultSets: r.default_sets || "3",
+      defaultReps: r.default_reps || "10-12",
+      defaultRest: r.default_rest || "60s"
+    };
+  }
+
   const DEFAULT_USERS = [
     { username: "quinta", password: "cascarilla", role: "admin", fullName: "Administrador Desafío", dni: "" },
     { username: "30111222", password: "30111222", role: "profe", fullName: "Staff Desafío", dni: "30111222", phone: "", goal: "" },
@@ -240,6 +349,85 @@
     return window.location.hash.startsWith("#rutina=") ? "alumno" : "profe";
   }
 
+  let routineSyncTimer = null;
+
+  function pushRoutineToSupabase(studentUsername, routineObj) {
+    if (!studentUsername || !routineObj) return;
+    clearTimeout(routineSyncTimer);
+    routineSyncTimer = setTimeout(() => {
+      sbUpsert(
+        SB_TABLES.routines,
+        [
+          {
+            student_username: studentUsername,
+            routine_data: routineObj,
+            updated_at: new Date().toISOString()
+          }
+        ],
+        "student_username"
+      );
+    }, 350);
+  }
+
+  async function syncUsersFromSupabase() {
+    const rows = await sbGet(SB_TABLES.users, "?select=*");
+    if (!Array.isArray(rows)) return false;
+    if (rows.length === 0) {
+      await sbUpsert(SB_TABLES.users, users.map(userToDb), "username");
+      return true;
+    }
+    const mapped = rows.map(dbToUser);
+    if (!mapped.some((u) => u.role === "admin" && u.username === "quinta")) {
+      mapped.unshift(DEFAULT_USERS[0]);
+      sbUpsert(SB_TABLES.users, [userToDb(DEFAULT_USERS[0])], "username");
+    }
+    users = mapped;
+    saveUsers();
+    if (!users.some((u) => u.username === selectedStudentUsername && u.role === "alumno")) {
+      selectedStudentUsername = getFirstStudentUsername();
+    }
+    return true;
+  }
+
+  async function syncRoutinesFromSupabase() {
+    const rows = await sbGet(SB_TABLES.routines, "?select=*");
+    if (!Array.isArray(rows)) return false;
+    rows.forEach((r) => {
+      if (r.student_username && r.routine_data && Array.isArray(r.routine_data.days)) {
+        routinesByStudent[r.student_username] = r.routine_data;
+      }
+    });
+    saveRoutinesMap();
+    if (!window.location.hash.startsWith("#rutina=")) {
+      const targetUser = session && session.role === "alumno" ? session.username : selectedStudentUsername;
+      if (targetUser && routinesByStudent[targetUser]) {
+        routine = routinesByStudent[targetUser];
+      }
+    }
+    return true;
+  }
+
+  async function syncCustomExFromSupabase() {
+    const rows = await sbGet(SB_TABLES.customExercises, "?select=*");
+    if (!Array.isArray(rows)) return false;
+    if (rows.length > 0) {
+      customExercises = rows.map(dbToCustomEx);
+      saveCustomExercises();
+    }
+    return true;
+  }
+
+  async function syncAllFromSupabase() {
+    const [uOk, rOk, eOk] = await Promise.all([
+      syncUsersFromSupabase(),
+      syncRoutinesFromSupabase(),
+      syncCustomExFromSupabase()
+    ]);
+    if ((uOk || rOk || eOk) && session) {
+      renderAll();
+    }
+  }
+
   function saveRoutine() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(routine));
@@ -247,6 +435,7 @@
       if (targetUser) {
         routinesByStudent[targetUser] = routine;
         saveRoutinesMap();
+        pushRoutineToSupabase(targetUser, routine);
       }
     } catch {
       // ignore storage quota errors
@@ -763,7 +952,7 @@
     authError.textContent = "";
   });
 
-  document.getElementById("auth-form").addEventListener("submit", (e) => {
+  document.getElementById("auth-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const username = authUsername.value.trim().toLowerCase();
     const password = authPassword.value.trim();
@@ -773,14 +962,21 @@
       return;
     }
 
-    const found = users.find(
+    let found = users.find(
       (u) => u.username.toLowerCase() === username && u.password === password && u.role === selectedAuthRole
     );
+    if (!found) {
+      await syncUsersFromSupabase();
+      found = users.find(
+        (u) => u.username.toLowerCase() === username && u.password === password && u.role === selectedAuthRole
+      );
+    }
     if (!found) {
       authError.textContent = "Usuario/DNI, contraseña o perfil incorrecto.";
       return;
     }
     saveSession(found);
+    await syncRoutinesFromSupabase();
     enterAppWithSession(found);
     showToast(`Sesión iniciada como ${found.fullName}`);
   });
@@ -817,6 +1013,7 @@
 
     userObj.password = newPwd;
     saveUsers();
+    sbPatch(SB_TABLES.users, `username=eq.${encodeURIComponent(userObj.username)}`, { password: newPwd });
     closeModal("modal-change-pwd");
     renderAll();
     showToast("¡Contraseña actualizada correctamente!");
@@ -1003,8 +1200,10 @@
       return;
     }
 
-    users.push({ username: dni, password: dni, role: "profe", fullName, dni, phone: "", goal: "" });
+    const newProfe = { username: dni, password: dni, role: "profe", fullName, dni, phone: "", goal: "" };
+    users.push(newProfe);
     saveUsers();
+    sbUpsert(SB_TABLES.users, [userToDb(newProfe)], "username");
     e.target.reset();
     closeModal("modal-new-profe");
     renderAll();
@@ -1031,6 +1230,7 @@
     const newStudent = { username: dni, password: dni, role: "alumno", fullName, dni, phone, goal };
     users.push(newStudent);
     saveUsers();
+    sbUpsert(SB_TABLES.users, [userToDb(newStudent)], "username");
 
     const newRoutine = createDefaultRoutine();
     newRoutine.studentName = fullName;
@@ -1039,6 +1239,11 @@
     newRoutine.coachName = (session && session.fullName) || "Staff Desafío";
     routinesByStudent[dni] = newRoutine;
     saveRoutinesMap();
+    sbUpsert(
+      SB_TABLES.routines,
+      [{ student_username: dni, routine_data: newRoutine, updated_at: new Date().toISOString() }],
+      "student_username"
+    );
 
     selectStudentForBuilder(dni);
     e.target.reset();
@@ -1094,6 +1299,7 @@
 
     customExercises.push(newEx);
     saveCustomExercises();
+    sbUpsert(SB_TABLES.customExercises, [customExToDb(newEx)], "id");
     routine.days[activeDayIndex].items.push(
       makeRoutineItem(newEx.id, newEx.defaultSets, newEx.defaultReps, newEx.defaultRest, "")
     );
@@ -1137,4 +1343,5 @@
   } else {
     showAuthScreen();
   }
+  syncAllFromSupabase();
 })();
