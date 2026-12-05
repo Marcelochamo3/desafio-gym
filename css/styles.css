@@ -1687,3 +1687,63 @@ textarea:focus {
   font-size: 1.05rem;
   color: #fff;
 }
+
+.notif-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(0, 184, 200, 0.18), rgba(20, 20, 28, 0.96));
+  border: 1px solid rgba(0, 184, 200, 0.5);
+}
+
+.notif-banner-body {
+  flex: 1 1 220px;
+}
+
+.notif-banner-body h4 {
+  margin: 6px 0 4px;
+  font-size: 1.08rem;
+  color: #fff;
+}
+
+.notif-banner-body p {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.emoji-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.emoji-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.emoji-btn:hover {
+  transform: scale(1.08);
+  border-color: var(--cyan);
+}
+
+.notif-admin-preview {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}

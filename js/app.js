@@ -7,6 +7,8 @@
   const SETTINGS_KEY = "desafio_gym_settings_v1";
   const SETTINGS_DOC_ID = "__app_settings__";
   const DEFAULT_MP_LINK = "https://mpago.la/1BR2mpG";
+  const DISMISSED_NOTIF_KEY = "desafio_gym_dismissed_notif_v1";
+  const LAST_PUSHED_NOTIF_KEY = "desafio_gym_last_pushed_notif_v1";
 
   // Supabase Cloud (tablas exclusivas desafio_gym_* para no interferir con otras apps)
   const SUPABASE_URL = "https://ultasamozpifbjdqlyvm.supabase.co";
@@ -212,14 +214,15 @@
           return {
             cuotaAlertEnabled: parsed.cuotaAlertEnabled !== false,
             mpLink: parsed.mpLink || DEFAULT_MP_LINK,
-            hiddenExercises: Array.isArray(parsed.hiddenExercises) ? parsed.hiddenExercises : []
+            hiddenExercises: Array.isArray(parsed.hiddenExercises) ? parsed.hiddenExercises : [],
+            activeNotification: parsed.activeNotification || null
           };
         }
       }
     } catch {
       // fallback
     }
-    return { cuotaAlertEnabled: true, mpLink: DEFAULT_MP_LINK, hiddenExercises: [] };
+    return { cuotaAlertEnabled: true, mpLink: DEFAULT_MP_LINK, hiddenExercises: [], activeNotification: null };
   }
 
   let appSettings = loadAppSettings();
@@ -610,7 +613,8 @@
         appSettings = {
           cuotaAlertEnabled: r.routine_data.cuotaAlertEnabled !== false,
           mpLink: r.routine_data.mpLink || DEFAULT_MP_LINK,
-          hiddenExercises: Array.isArray(r.routine_data.hiddenExercises) ? r.routine_data.hiddenExercises : []
+          hiddenExercises: Array.isArray(r.routine_data.hiddenExercises) ? r.routine_data.hiddenExercises : [],
+          activeNotification: r.routine_data.activeNotification || null
         };
         saveAppSettings();
         allExercises = buildAllExercises();
@@ -644,6 +648,7 @@
       syncRoutinesFromSupabase(),
       syncCustomExFromSupabase()
     ]);
+    renderNotifications();
     if ((uOk || rOk || eOk) && session) {
       renderAll();
     }
@@ -1314,6 +1319,96 @@
     }
   }
 
+  function triggerPhoneNotification(notif) {
+    if (!notif || !notif.id || !notif.message) return;
+    if (localStorage.getItem(LAST_PUSHED_NOTIF_KEY) === notif.id) return;
+    localStorage.setItem(LAST_PUSHED_NOTIF_KEY, notif.id);
+
+    const title = notif.title || "Desafío Gimnasio";
+    const body = notif.message;
+
+    // 1. Puente nativo Android (Capacitor LocalNotifications o WebView bridge)
+    try {
+      const capLocal = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+      if (capLocal && typeof capLocal.schedule === "function") {
+        capLocal.schedule({
+          notifications: [
+            {
+              id: Math.floor(Date.now() % 2147483647),
+              title,
+              body,
+              schedule: { at: new Date(Date.now() + 250) }
+            }
+          ]
+        });
+        return;
+      }
+      if (window.AndroidNotificationBridge && typeof window.AndroidNotificationBridge.showNotification === "function") {
+        window.AndroidNotificationBridge.showNotification(title, body);
+        return;
+      }
+    } catch {
+      // fallback to Web Notification
+    }
+
+    // 2. Web / PWA Notification API
+    try {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, {
+          body,
+          icon: "./assets/logo-desafio.jpg"
+        });
+      }
+    } catch {
+      // ignore on unsupported environments
+    }
+  }
+
+  function renderNotifications() {
+    const notif = appSettings.activeNotification;
+    const dismissedId = localStorage.getItem(DISMISSED_NOTIF_KEY);
+    const shouldShow = Boolean(notif && notif.message && dismissedId !== notif.id);
+
+    const mainBanner = document.getElementById("main-notif-banner");
+    if (mainBanner) {
+      mainBanner.style.display = shouldShow ? "flex" : "none";
+      if (shouldShow) {
+        document.getElementById("main-notif-title").textContent = notif.title || "Aviso de Desafío Gimnasio";
+        document.getElementById("main-notif-msg").textContent = notif.message;
+      }
+    }
+
+    const studentBanner = document.getElementById("student-notif-banner");
+    if (studentBanner) {
+      const showForStudent = shouldShow && session && session.role === "alumno";
+      studentBanner.style.display = showForStudent ? "flex" : "none";
+      if (showForStudent) {
+        document.getElementById("student-notif-title").textContent = notif.title || "Aviso de Desafío Gimnasio";
+        document.getElementById("student-notif-msg").textContent = notif.message;
+      }
+      const enableBtn = document.getElementById("btn-enable-phone-notifs");
+      if (enableBtn) {
+        const canAsk =
+          "Notification" in window &&
+          Notification.permission === "default" &&
+          !(window.Capacitor && window.Capacitor.Plugins);
+        enableBtn.style.display = canAsk ? "inline-flex" : "none";
+      }
+    }
+
+    const adminPreview = document.getElementById("admin-notif-preview");
+    if (adminPreview) {
+      adminPreview.textContent =
+        notif && notif.message
+          ? `Aviso activo (${formatShortDate(notif.createdAt)}): "${notif.title || "Aviso"} — ${notif.message}"`
+          : "No hay ningún aviso publicado actualmente.";
+    }
+
+    if (notif && notif.message && (!session || session.role === "alumno")) {
+      triggerPhoneNotification(notif);
+    }
+  }
+
   function renderAll() {
     const profeStudentsPanel = document.getElementById("profe-students-panel");
     const profeLibraryPanel = document.getElementById("profe-library-panel");
@@ -1347,6 +1442,7 @@
     renderDayTabs(studentDayTabs);
     renderBuilder();
     renderStudentView();
+    renderNotifications();
   }
 
   // Video helpers
@@ -1646,6 +1742,15 @@
     const deleteExBtn = e.target.closest("[data-delete-ex]");
     if (deleteExBtn) {
       deleteExerciseFromLibrary(deleteExBtn.dataset.deleteEx);
+      return;
+    }
+
+    const dismissNotifBtn = e.target.closest("[data-dismiss-notif]");
+    if (dismissNotifBtn) {
+      if (appSettings.activeNotification && appSettings.activeNotification.id) {
+        localStorage.setItem(DISMISSED_NOTIF_KEY, appSettings.activeNotification.id);
+      }
+      renderNotifications();
       return;
     }
 
@@ -2193,8 +2298,91 @@
 
   window.addEventListener("resize", updateStickyBannerOffset);
 
+  const emojiPickerEl = document.getElementById("admin-emoji-picker");
+  if (emojiPickerEl) {
+    emojiPickerEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-add-emoji]");
+      const msgEl = document.getElementById("admin-notif-message");
+      if (!btn || !msgEl) return;
+      const emoji = btn.dataset.addEmoji;
+      const start = msgEl.selectionStart || msgEl.value.length;
+      const end = msgEl.selectionEnd || msgEl.value.length;
+      msgEl.value = msgEl.value.slice(0, start) + emoji + " " + msgEl.value.slice(end);
+      msgEl.focus();
+    });
+  }
+
+  const btnPublishNotif = document.getElementById("btn-admin-publish-notif");
+  if (btnPublishNotif) {
+    btnPublishNotif.addEventListener("click", () => {
+      const titleEl = document.getElementById("admin-notif-title");
+      const msgEl = document.getElementById("admin-notif-message");
+      const title = titleEl ? titleEl.value.trim() : "";
+      const message = msgEl ? msgEl.value.trim() : "";
+      if (!message) {
+        showToast("Escribí un mensaje para publicar la notificación");
+        return;
+      }
+      appSettings.activeNotification = {
+        id: "notif-" + Date.now(),
+        title: title || "Aviso de Desafío Gimnasio",
+        message,
+        createdAt: new Date().toISOString()
+      };
+      saveAppSettings();
+      sbUpsert(
+        SB_TABLES.routines,
+        [
+          {
+            student_username: SETTINGS_DOC_ID,
+            routine_data: appSettings,
+            updated_at: new Date().toISOString()
+          }
+        ],
+        "student_username"
+      );
+      renderAll();
+      showToast("Notificación publicada para los alumnos");
+    });
+  }
+
+  const btnClearNotif = document.getElementById("btn-admin-clear-notif");
+  if (btnClearNotif) {
+    btnClearNotif.addEventListener("click", () => {
+      appSettings.activeNotification = null;
+      saveAppSettings();
+      sbUpsert(
+        SB_TABLES.routines,
+        [
+          {
+            student_username: SETTINGS_DOC_ID,
+            routine_data: appSettings,
+            updated_at: new Date().toISOString()
+          }
+        ],
+        "student_username"
+      );
+      renderAll();
+      showToast("Aviso activo quitado");
+    });
+  }
+
+  const btnEnablePhoneNotifs = document.getElementById("btn-enable-phone-notifs");
+  if (btnEnablePhoneNotifs) {
+    btnEnablePhoneNotifs.addEventListener("click", async () => {
+      if (!("Notification" in window)) return;
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        localStorage.removeItem(LAST_PUSHED_NOTIF_KEY);
+        renderNotifications();
+        showToast("¡Alertas del teléfono activadas!");
+      }
+    });
+  }
+
   // Init
   updateTimerDisplay();
+  renderNotifications();
   if (session) {
     enterAppWithSession(session);
   } else if (window.location.hash.startsWith("#rutina=")) {
@@ -2203,4 +2391,12 @@
     showAuthScreen();
   }
   syncAllFromSupabase();
+  setInterval(() => {
+    syncRoutinesFromSupabase().then((ok) => {
+      if (ok) {
+        renderNotifications();
+        if (session) renderAll();
+      }
+    });
+  }, 30000);
 })();
