@@ -1557,6 +1557,64 @@
     document.getElementById("timer-display").textContent = `${mins}:${secs}`;
   }
 
+  let timerAudioCtx = null;
+
+  function unlockTimerAudio() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!timerAudioCtx) timerAudioCtx = new Ctx();
+      if (timerAudioCtx.state === "suspended") {
+        timerAudioCtx.resume();
+      }
+    } catch {
+      // ignore audio context errors
+    }
+  }
+
+  function playTimerDoneSound() {
+    try {
+      if (navigator.vibrate) {
+        navigator.vibrate([250, 120, 250, 120, 350]);
+      }
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!timerAudioCtx) timerAudioCtx = new Ctx();
+      if (timerAudioCtx.state === "suspended") {
+        timerAudioCtx.resume();
+      }
+      const now = timerAudioCtx.currentTime;
+      const notes = [
+        { start: 0, dur: 0.16, freq: 880 },
+        { start: 0.22, dur: 0.16, freq: 880 },
+        { start: 0.44, dur: 0.34, freq: 1174.66 }
+      ];
+      notes.forEach(({ start, dur, freq }) => {
+        const osc = timerAudioCtx.createOscillator();
+        const gain = timerAudioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + start);
+        gain.gain.setValueAtTime(0.001, now + start);
+        gain.gain.exponentialRampToValueAtTime(0.45, now + start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+        osc.connect(gain);
+        gain.connect(timerAudioCtx.destination);
+        osc.start(now + start);
+        osc.stop(now + start + dur + 0.02);
+      });
+    } catch {
+      // ignore audio errors
+    }
+  }
+
+  function openTimerDoneModal() {
+    const modal = document.getElementById("modal-timer-done");
+    if (modal) {
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+  }
+
   function toggleTimer() {
     const btn = document.getElementById("btn-timer-toggle");
     if (timerInterval) {
@@ -1565,6 +1623,7 @@
       btn.textContent = "Iniciar";
       return;
     }
+    unlockTimerAudio();
     btn.textContent = "Pausar";
     timerInterval = setInterval(() => {
       if (timerSeconds > 0) {
@@ -1574,7 +1633,8 @@
         clearInterval(timerInterval);
         timerInterval = null;
         btn.textContent = "Iniciar";
-        showToast("¡Tiempo de descanso cumplido! A entrenar.");
+        playTimerDoneSound();
+        openTimerDoneModal();
       }
     }, 1000);
   }

@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=48" />
+  <link rel="stylesheet" href="./css/styles.css?v=49" />
 </head>
 
 <body>
@@ -767,11 +767,29 @@
     </div>
   </div>
 
+  <!-- Modal Tiempo de Descanso Cumplido (Centrado con logo y sonido) -->
+  <div id="modal-timer-done" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card modal-notif-card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-lime">DESCANSO FINALIZADO</span>
+          <h3 class="modal-notif-title">¡Tiempo cumplido!</h3>
+        </div>
+        <button class="modal-close" type="button" data-close="modal-timer-done" aria-label="Cerrar">&times;</button>
+      </div>
+      <p class="modal-notif-msg">¡A entrenar la siguiente serie!</p>
+      <div class="modal-notif-bottom">
+        <img src="./assets/logo-desafio.jpg" alt="Desafío Gimnasio" class="modal-notif-logo" />
+        <button type="button" class="btn btn-lime modal-notif-close-btn" data-close="modal-timer-done">Entendido</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=48"></script>
-  <script src="./js/app.js?v=48"></script>
+  <script src="./js/exercises.js?v=49"></script>
+  <script src="./js/app.js?v=49"></script>
 </body>
 
 </html>
