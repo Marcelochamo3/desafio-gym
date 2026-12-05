@@ -353,6 +353,11 @@
     authRolePill.textContent = cfg.pill;
     authRolePill.className = `badge ${cfg.badge}`;
     btnAuthSubmit.className = `btn ${cfg.btn}`;
+    const labelEl = document.getElementById("auth-username-label");
+    if (labelEl) {
+      labelEl.textContent = role === "admin" ? "Usuario Administrador" : "Número de DNI (o usuario)";
+    }
+    authUsername.placeholder = role === "admin" ? "Ej: quinta" : "Ej: tu número de DNI";
     authError.textContent = "";
     authUsername.value = "";
     authPassword.value = "";
