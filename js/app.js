@@ -203,14 +203,36 @@
   let selectedAuthRole = "profe";
   let authMode = "login"; // "login" | "register"
 
+  function loadAppSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          return {
+            cuotaAlertEnabled: parsed.cuotaAlertEnabled !== false,
+            mpLink: parsed.mpLink || DEFAULT_MP_LINK,
+            hiddenExercises: Array.isArray(parsed.hiddenExercises) ? parsed.hiddenExercises : []
+          };
+        }
+      }
+    } catch {
+      // fallback
+    }
+    return { cuotaAlertEnabled: true, mpLink: DEFAULT_MP_LINK, hiddenExercises: [] };
+  }
+
+  let appSettings = loadAppSettings();
+
   function buildAllExercises() {
+    const hiddenSet = new Set(Array.isArray(appSettings.hiddenExercises) ? appSettings.hiddenExercises : []);
     const customMap = new Map(customExercises.map((e) => [e.id, e]));
     const merged = window.DEFAULT_EXERCISES.map((d) => customMap.get(d.id) || d);
     const defaultIds = new Set(window.DEFAULT_EXERCISES.map((d) => d.id));
     customExercises.forEach((c) => {
       if (!defaultIds.has(c.id)) merged.push(c);
     });
-    return merged;
+    return merged.filter((e) => !hiddenSet.has(e.id));
   }
 
   let customExercises = loadCustomExercises();
@@ -225,28 +247,12 @@
   let adminStudentSearch = "";
   let profeStudentSearch = "";
   let profeHasSelectedStudent = false;
+  let activeProfeSection = "alumnos";
+  let pickExMuscle = "Todos";
+  let pickExQuery = "";
   let editingExerciseId = null;
   let activeAdminSection = "alumnos";
   let selectedCuotasMonth = getCurrentMonthKey();
-  let appSettings = loadAppSettings();
-
-  function loadAppSettings() {
-    try {
-      const raw = localStorage.getItem(SETTINGS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
-          return {
-            cuotaAlertEnabled: parsed.cuotaAlertEnabled !== false,
-            mpLink: parsed.mpLink || DEFAULT_MP_LINK
-          };
-        }
-      }
-    } catch {
-      // fallback
-    }
-    return { cuotaAlertEnabled: true, mpLink: DEFAULT_MP_LINK };
-  }
 
   function saveAppSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
@@ -603,9 +609,11 @@
       if (r.student_username === SETTINGS_DOC_ID && r.routine_data && typeof r.routine_data === "object") {
         appSettings = {
           cuotaAlertEnabled: r.routine_data.cuotaAlertEnabled !== false,
-          mpLink: r.routine_data.mpLink || DEFAULT_MP_LINK
+          mpLink: r.routine_data.mpLink || DEFAULT_MP_LINK,
+          hiddenExercises: Array.isArray(r.routine_data.hiddenExercises) ? r.routine_data.hiddenExercises : []
         };
         saveAppSettings();
+        allExercises = buildAllExercises();
       } else if (r.student_username && r.routine_data && Array.isArray(r.routine_data.days)) {
         routinesByStudent[r.student_username] = r.routine_data;
       }
@@ -692,6 +700,16 @@
     if (adminDrawer) {
       adminDrawer.classList.remove("open");
     }
+    const profeMenuBtn = document.getElementById("btn-profe-menu");
+    const profeDrawer = document.getElementById("profe-nav-drawer");
+    if (profeMenuBtn) {
+      profeMenuBtn.style.display = role === "profe" ? "inline-flex" : "none";
+      profeMenuBtn.classList.remove("open");
+      profeMenuBtn.setAttribute("aria-expanded", "false");
+    }
+    if (profeDrawer) {
+      profeDrawer.classList.remove("open");
+    }
     renderAll();
   }
 
@@ -709,6 +727,7 @@
     headerRoleBadge.className = `badge ${b.cls}`;
 
     if (user.role === "profe") {
+      activeProfeSection = "alumnos";
       profeHasSelectedStudent = false;
       selectStudentForBuilder(selectedStudentUsername);
       routine.coachName = user.fullName || routine.coachName;
@@ -774,7 +793,7 @@
     if (labelEl) {
       labelEl.textContent = role === "admin" ? "Usuario Administrador" : "Número de DNI (o usuario)";
     }
-    authUsername.placeholder = role === "admin" ? "Ej: quinta" : "Ej: tu número de DNI";
+    authUsername.placeholder = role === "admin" ? "Ingresá tu usuario" : "Ej: tu número de DNI";
     authUsername.inputMode = role === "admin" ? "text" : "numeric";
     authPassword.inputMode = "text";
     authError.textContent = "";
@@ -825,12 +844,81 @@
             <div class="lib-actions">
               <button class="btn btn-ghost btn-sm" type="button" data-video="${escapeHtml(ex.id)}">Video</button>
               <button class="btn btn-ghost btn-sm" type="button" data-edit-ex="${escapeHtml(ex.id)}">Editar</button>
+              <button class="btn btn-danger-outline btn-sm" type="button" data-delete-ex="${escapeHtml(ex.id)}">Quitar</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function renderPickExList() {
+    const pickListEl = document.getElementById("pick-ex-list");
+    if (!pickListEl) return;
+    const q = pickExQuery.trim().toLowerCase();
+    const filtered = allExercises.filter((ex) => {
+      const matchMuscle = pickExMuscle === "Todos" || ex.muscle === pickExMuscle;
+      const matchQuery = !q || ex.name.toLowerCase().includes(q) || ex.muscle.toLowerCase().includes(q);
+      return matchMuscle && matchQuery;
+    });
+    if (filtered.length === 0) {
+      pickListEl.innerHTML = `<div class="empty-state">No hay ejercicios con ese filtro. Podés agregar nuevos desde Biblioteca de Ejercicios.</div>`;
+      return;
+    }
+    pickListEl.innerHTML = filtered
+      .map((ex) => {
+        const badgeCls = MUSCLE_BADGE[ex.muscle] || "badge-cyan";
+        return `
+          <div class="lib-item">
+            <div class="lib-info">
+              <h4>${escapeHtml(ex.name)}</h4>
+              <div class="lib-meta">
+                <span class="badge ${badgeCls}">${escapeHtml(ex.muscle)}</span>
+                <span>Video explicativo</span>
+              </div>
+            </div>
+            <div class="lib-actions">
+              <button class="btn btn-ghost btn-sm" type="button" data-video="${escapeHtml(ex.id)}">Video</button>
               <button class="btn btn-cyan btn-sm" type="button" data-add="${escapeHtml(ex.id)}">+ Sumar</button>
             </div>
           </div>
         `;
       })
       .join("");
+  }
+
+  function deleteExerciseFromLibrary(exId) {
+    const ex = getExerciseById(exId);
+    if (!window.confirm(`¿Seguro que querés quitar "${ex.name}" de la biblioteca?`)) return;
+
+    const wasCustom = customExercises.some((c) => c.id === exId);
+    if (wasCustom) {
+      customExercises = customExercises.filter((c) => c.id !== exId);
+      saveCustomExercises();
+      sbDelete(SB_TABLES.customExercises, `id=eq.${encodeURIComponent(exId)}`);
+    }
+    const isDefault = window.DEFAULT_EXERCISES.some((d) => d.id === exId);
+    if (isDefault) {
+      if (!Array.isArray(appSettings.hiddenExercises)) appSettings.hiddenExercises = [];
+      if (!appSettings.hiddenExercises.includes(exId)) {
+        appSettings.hiddenExercises.push(exId);
+        saveAppSettings();
+        sbUpsert(
+          SB_TABLES.routines,
+          [
+            {
+              student_username: SETTINGS_DOC_ID,
+              routine_data: appSettings,
+              updated_at: new Date().toISOString()
+            }
+          ],
+          "student_username"
+        );
+      }
+    }
+    allExercises = buildAllExercises();
+    renderAll();
+    showToast(`"${ex.name}" quitado de la biblioteca`);
   }
 
   function renderDayTabs(container) {
@@ -864,7 +952,6 @@
               </div>
               <div class="lib-actions">
                 <button class="btn btn-ghost btn-sm" type="button" data-video="${escapeHtml(ex.id)}">Video</button>
-                <button class="btn btn-ghost btn-sm" type="button" data-edit-ex="${escapeHtml(ex.id)}">Editar</button>
                 <button class="btn btn-ghost btn-sm" type="button" data-remove="${escapeHtml(item.uid)}" title="Quitar">&times;</button>
               </div>
             </div>
@@ -1220,15 +1307,32 @@
   }
 
   function renderAll() {
+    const profeStudentsPanel = document.getElementById("profe-students-panel");
+    const profeLibraryPanel = document.getElementById("profe-library-panel");
     const profeWorkspace = document.getElementById("profe-student-workspace");
-    if (profeWorkspace) {
-      profeWorkspace.style.display = profeHasSelectedStudent ? "" : "none";
+    const profeEditingName = document.getElementById("profe-editing-name");
+
+    if (profeStudentsPanel) {
+      profeStudentsPanel.style.display = activeProfeSection === "alumnos" ? "" : "none";
     }
+    if (profeLibraryPanel) {
+      profeLibraryPanel.style.display = activeProfeSection === "biblioteca" ? "" : "none";
+    }
+    if (profeWorkspace) {
+      profeWorkspace.style.display = activeProfeSection === "alumnos" && profeHasSelectedStudent ? "" : "none";
+    }
+    if (profeEditingName) {
+      profeEditingName.textContent = `${routine.studentName || selectedStudentUsername || "Alumno"} (DNI ${selectedStudentUsername || "-"})`;
+    }
+    document.querySelectorAll("[data-profe-section]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.profeSection === activeProfeSection);
+    });
     syncFormInputs();
     renderAdminView();
     renderStudentsList();
     renderStats();
     renderLibrary();
+    renderPickExList();
     renderDayTabs(profeDayTabs);
     renderDayTabs(studentDayTabs);
     renderBuilder();
@@ -1529,6 +1633,12 @@
       return;
     }
 
+    const deleteExBtn = e.target.closest("[data-delete-ex]");
+    if (deleteExBtn) {
+      deleteExerciseFromLibrary(deleteExBtn.dataset.deleteEx);
+      return;
+    }
+
     const pwdBtn = e.target.closest("[data-toggle-pwd]");
     if (pwdBtn) {
       const targetInput = document.getElementById(pwdBtn.dataset.togglePwd);
@@ -1780,13 +1890,74 @@
     });
   }
 
-  document.getElementById("btn-load-demo").addEventListener("click", () => {
-    routine = createDefaultRoutine();
-    activeDayIndex = 0;
-    saveRoutine();
-    renderAll();
-    showToast("Rutina de ejemplo cargada");
-  });
+  const btnProfeMenu = document.getElementById("btn-profe-menu");
+  const profeDrawer = document.getElementById("profe-nav-drawer");
+  if (btnProfeMenu && profeDrawer) {
+    btnProfeMenu.addEventListener("click", () => {
+      const isOpen = profeDrawer.classList.toggle("open");
+      btnProfeMenu.classList.toggle("open", isOpen);
+      btnProfeMenu.setAttribute("aria-expanded", String(isOpen));
+    });
+    profeDrawer.addEventListener("click", (e) => {
+      const item = e.target.closest("[data-profe-section]");
+      if (!item) return;
+      activeProfeSection = item.dataset.profeSection;
+      if (activeProfeSection === "biblioteca") {
+        profeHasSelectedStudent = false;
+      }
+      profeDrawer.classList.remove("open");
+      btnProfeMenu.classList.remove("open");
+      btnProfeMenu.setAttribute("aria-expanded", "false");
+      renderAll();
+    });
+  }
+
+  const btnProfeGotoBib = document.getElementById("btn-profe-goto-biblioteca");
+  if (btnProfeGotoBib) {
+    btnProfeGotoBib.addEventListener("click", () => {
+      activeProfeSection = "biblioteca";
+      profeHasSelectedStudent = false;
+      renderAll();
+    });
+  }
+
+  const btnProfeBackFromLib = document.getElementById("btn-profe-back-from-lib");
+  if (btnProfeBackFromLib) {
+    btnProfeBackFromLib.addEventListener("click", () => {
+      activeProfeSection = "alumnos";
+      renderAll();
+    });
+  }
+
+  const btnOpenPickEx = document.getElementById("btn-open-pick-ex");
+  if (btnOpenPickEx) {
+    btnOpenPickEx.addEventListener("click", () => {
+      renderPickExList();
+      const modal = document.getElementById("modal-pick-ex");
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    });
+  }
+
+  const pickExSearchEl = document.getElementById("pick-ex-search");
+  if (pickExSearchEl) {
+    pickExSearchEl.addEventListener("input", (e) => {
+      pickExQuery = e.target.value;
+      renderPickExList();
+    });
+  }
+
+  const pickExChipsEl = document.getElementById("pick-ex-chips");
+  if (pickExChipsEl) {
+    pickExChipsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pick-muscle]");
+      if (!btn) return;
+      pickExMuscle = btn.dataset.pickMuscle;
+      pickExChipsEl.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderPickExList();
+    });
+  }
 
   document.getElementById("btn-assign-student").addEventListener("click", () => {
     saveRoutine();
@@ -1993,14 +2164,16 @@
     customExercises.push(newEx);
     saveCustomExercises();
     sbUpsert(SB_TABLES.customExercises, [customExToDb(newEx)], "id");
-    routine.days[activeDayIndex].items.push(
-      makeRoutineItem(newEx.id, newEx.defaultSets, newEx.defaultReps, newEx.defaultRest, "")
-    );
-    saveRoutine();
+    if (profeHasSelectedStudent && routine && routine.days[activeDayIndex]) {
+      routine.days[activeDayIndex].items.push(
+        makeRoutineItem(newEx.id, newEx.defaultSets, newEx.defaultReps, newEx.defaultRest, "")
+      );
+      saveRoutine();
+    }
     e.target.reset();
     closeModal("modal-custom-ex");
     renderAll();
-    showToast(`Ejercicio "${name}" guardado y sumado`);
+    showToast(`Ejercicio "${name}" agregado a la biblioteca`);
   });
 
   // Timer events

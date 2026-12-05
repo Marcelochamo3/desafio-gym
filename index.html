@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=31" />
+  <link rel="stylesheet" href="./css/styles.css?v=33" />
 </head>
 
 <body>
@@ -108,6 +108,11 @@
             <span></span>
             <span></span>
           </button>
+          <button id="btn-profe-menu" type="button" class="hamburger-btn" style="display: none;" aria-label="Menú de profesor" aria-expanded="false" title="Opciones de Profesor">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
         </div>
       </div>
       <nav id="admin-nav-drawer" class="admin-nav-drawer" aria-label="Secciones de Administrador">
@@ -116,6 +121,10 @@
         <button type="button" class="admin-nav-item" data-admin-section="profes">Profesores / Entrenadores</button>
         <button type="button" class="admin-nav-item" data-admin-section="config">Configuración de Cuota Mensual</button>
         <button type="button" class="admin-nav-item" data-admin-section="all">Ver Todo</button>
+      </nav>
+      <nav id="profe-nav-drawer" class="admin-nav-drawer" aria-label="Secciones de Profesor">
+        <button type="button" class="admin-nav-item active" data-profe-section="alumnos">Mis Alumnos</button>
+        <button type="button" class="admin-nav-item" data-profe-section="biblioteca">Biblioteca de Ejercicios</button>
       </nav>
     </header>
 
@@ -235,14 +244,16 @@
         </div>
 
         <!-- Mis Alumnos (Cuentas creadas por el Entrenador) -->
-        <div class="card card-glass">
+        <div id="profe-students-panel" class="card card-glass">
           <div class="card-header">
             <div>
               <h2>1. Mis Alumnos</h2>
-              <p class="card-sub">Seleccioná un alumno para ver o enviarle su rutina, o creale una cuenta nueva.</p>
+              <p class="card-sub">Seleccioná un alumno para ver o editar su rutina, o creale una cuenta nueva.</p>
             </div>
-            <button id="btn-open-new-student" class="btn btn-lime btn-sm" type="button">+ Crear cuenta de
-              alumno</button>
+            <div class="lib-actions">
+              <button id="btn-profe-goto-biblioteca" class="btn btn-outline btn-sm" type="button">Biblioteca de Ejercicios</button>
+              <button id="btn-open-new-student" class="btn btn-lime btn-sm" type="button">+ Crear cuenta de alumno</button>
+            </div>
           </div>
           <div class="search-row">
             <input id="profe-search-student" type="search" placeholder="Buscar alumno por nombre o DNI..." />
@@ -252,17 +263,55 @@
           </div>
         </div>
 
+        <!-- Biblioteca de Ejercicios (Sección independiente del Profesor) -->
+        <div id="profe-library-panel" class="card card-glass" style="display: none;">
+          <div class="card-header">
+            <div>
+              <h2>Biblioteca de Ejercicios</h2>
+              <p class="card-sub">Agregá, editá (incluido el link de YouTube) o quitá ejercicios disponibles para todas las rutinas.</p>
+            </div>
+            <div class="lib-actions">
+              <button id="btn-profe-back-from-lib" class="btn btn-outline btn-sm" type="button">&larr; Mis Alumnos</button>
+              <button id="btn-open-custom-ex" class="btn btn-cyan btn-sm" type="button">+ Agregar ejercicio</button>
+            </div>
+          </div>
+
+          <div class="search-row">
+            <input id="input-search-ex" type="search"
+              placeholder="Buscar ejercicio (ej: sentadilla, press, remo...)" />
+          </div>
+
+          <div class="muscle-chips" id="muscle-filter-chips">
+            <button class="chip active" data-muscle="Todos" type="button">Todos</button>
+            <button class="chip" data-muscle="Pecho" type="button">Pecho</button>
+            <button class="chip" data-muscle="Espalda" type="button">Espalda</button>
+            <button class="chip" data-muscle="Piernas" type="button">Piernas</button>
+            <button class="chip" data-muscle="Hombros" type="button">Hombros</button>
+            <button class="chip" data-muscle="Brazos" type="button">Brazos</button>
+            <button class="chip" data-muscle="Core / Cardio" type="button">Core / Cardio</button>
+          </div>
+
+          <div id="library-list" class="library-list">
+            <!-- Renderizado dinámico JS -->
+          </div>
+        </div>
+
         <!-- Workspace oculto hasta seleccionar un alumno -->
         <div id="profe-student-workspace" style="display: none;">
+          <!-- Cartel fijo superior indicando qué alumno se está editando -->
+          <div id="profe-editing-banner" class="editing-sticky-banner">
+            <div class="editing-sticky-info">
+              <span class="badge badge-lime">EDITANDO RUTINA</span>
+              <strong id="profe-editing-name">Alumno</strong>
+            </div>
+            <button id="btn-profe-back-students" class="btn btn-outline btn-sm" type="button">&larr; Volver a alumnos</button>
+          </div>
+
           <!-- Datos del Alumno -->
           <div class="card card-glass" style="margin-bottom: 20px;">
             <div class="card-header">
-              <h2>2. Datos del Alumno Seleccionado</h2>
-              <div class="lib-actions">
-                <button id="btn-profe-back-students" class="btn btn-outline btn-sm" type="button">&larr; Volver a alumnos</button>
-                <button id="btn-load-demo" class="btn btn-ghost btn-sm" type="button">Cargar ejemplo rápido</button>
-                <button id="btn-profe-delete-selected" class="btn btn-danger-outline btn-sm" type="button">Eliminar alumno</button>
-              </div>
+              <h2>Datos del Alumno</h2>
+              <button id="btn-profe-delete-selected" class="btn btn-danger-outline btn-sm" type="button">Eliminar al alumno</button>
             </div>
           <div class="form-grid">
             <div class="field">
@@ -290,40 +339,14 @@
           </div>
         </div>
 
-        <!-- Workspace Profe: Biblioteca + Constructor -->
-        <div class="profe-grid">
-          <!-- Columna Izquierda: Biblioteca de Ejercicios -->
-          <div class="card">
-            <div class="card-header">
-              <h2>2. Biblioteca de Ejercicios</h2>
-              <button id="btn-open-custom-ex" class="btn btn-outline btn-sm" type="button">+ Agregar ejercicio</button>
-            </div>
-
-            <div class="search-row">
-              <input id="input-search-ex" type="search"
-                placeholder="Buscar ejercicio (ej: sentadilla, press, remo...)" />
-            </div>
-
-            <div class="muscle-chips" id="muscle-filter-chips">
-              <button class="chip active" data-muscle="Todos" type="button">Todos</button>
-              <button class="chip" data-muscle="Pecho" type="button">Pecho</button>
-              <button class="chip" data-muscle="Espalda" type="button">Espalda</button>
-              <button class="chip" data-muscle="Piernas" type="button">Piernas</button>
-              <button class="chip" data-muscle="Hombros" type="button">Hombros</button>
-              <button class="chip" data-muscle="Brazos" type="button">Brazos</button>
-              <button class="chip" data-muscle="Core / Cardio" type="button">Core / Cardio</button>
-            </div>
-
-            <div id="library-list" class="library-list">
-              <!-- Renderizado dinámico JS -->
-            </div>
-          </div>
-
-          <!-- Columna Derecha: Rutina Armándose -->
+          <!-- Rutina del Alumno -->
           <div class="card card-builder">
             <div class="card-header">
-              <h2>3. Rutina del Alumno</h2>
-              <button id="btn-add-day" class="btn btn-ghost btn-sm" type="button">+ Agregar Día</button>
+              <h2>Rutina del Alumno</h2>
+              <div class="lib-actions">
+                <button id="btn-open-pick-ex" class="btn btn-cyan btn-sm" type="button">+ Agregar ejercicio</button>
+                <button id="btn-add-day" class="btn btn-ghost btn-sm" type="button">+ Agregar Día</button>
+              </div>
             </div>
 
             <div class="day-tabs" id="profe-day-tabs">
@@ -350,7 +373,6 @@
               </button>
             </div>
           </div>
-        </div>
         </div>
       </section>
 
@@ -491,6 +513,32 @@
         <button id="btn-copy-wa" class="btn btn-outline" type="button">Copiar texto</button>
         <a id="btn-send-wa" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-lime">Abrir WhatsApp</a>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal Elegir Ejercicio para la Rutina del Alumno -->
+  <div id="modal-pick-ex" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card modal-video-card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-cyan">BIBLIOTECA</span>
+          <h3>Agregar Ejercicio a la Rutina</h3>
+        </div>
+        <button class="modal-close" type="button" data-close="modal-pick-ex" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="search-row">
+        <input id="pick-ex-search" type="search" placeholder="Buscar ejercicio..." />
+      </div>
+      <div class="muscle-chips" id="pick-ex-chips">
+        <button class="chip active" data-pick-muscle="Todos" type="button">Todos</button>
+        <button class="chip" data-pick-muscle="Pecho" type="button">Pecho</button>
+        <button class="chip" data-pick-muscle="Espalda" type="button">Espalda</button>
+        <button class="chip" data-pick-muscle="Piernas" type="button">Piernas</button>
+        <button class="chip" data-pick-muscle="Hombros" type="button">Hombros</button>
+        <button class="chip" data-pick-muscle="Brazos" type="button">Brazos</button>
+        <button class="chip" data-pick-muscle="Core / Cardio" type="button">Core / Cardio</button>
+      </div>
+      <div id="pick-ex-list" class="library-list" style="max-height: 360px;"></div>
     </div>
   </div>
 
@@ -667,8 +715,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=31"></script>
-  <script src="./js/app.js?v=31"></script>
+  <script src="./js/exercises.js?v=33"></script>
+  <script src="./js/app.js?v=33"></script>
 </body>
 
 </html>
