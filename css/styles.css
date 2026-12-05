@@ -42,10 +42,21 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4 {
-  font-family: "Outfit", "Inter", sans-serif;
+h1, h2, h3, .brand-title, .stat-pill strong, #timer-display {
+  font-family: "Teko", "Barlow Condensed", sans-serif;
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+h4, .badge, .btn, .day-tab, .auth-tab {
+  font-family: "Barlow Condensed", "Inter", sans-serif;
+  letter-spacing: 0.03em;
+}
+
+h4 {
+  margin: 0;
 }
 
 a {
@@ -291,10 +302,10 @@ a {
 }
 
 .brand-title {
-  font-family: "Outfit", sans-serif;
-  font-weight: 900;
-  font-size: 1.15rem;
-  letter-spacing: 0.04em;
+  font-family: "Teko", "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  font-size: 1.45rem;
+  letter-spacing: 0.05em;
   color: #fff;
 }
 
