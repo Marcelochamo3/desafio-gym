@@ -446,6 +446,9 @@
   const inputStudentPhone = document.getElementById("input-student-phone");
   const inputGoal = document.getElementById("input-goal");
   const inputCoachName = document.getElementById("input-coach-name");
+  const inputInitialWeight = document.getElementById("input-initial-weight");
+  const inputCurrentWeight = document.getElementById("input-current-weight");
+  const inputTargetWeight = document.getElementById("input-target-weight");
   const inputDayLabel = document.getElementById("input-day-label");
   const inputSearchEx = document.getElementById("input-search-ex");
 
@@ -819,11 +822,46 @@
     authPassword.value = "";
   }
 
+  function buildWeightPillsHtml(r) {
+    if (!r) return "";
+    const initW = r.initialWeight !== undefined && r.initialWeight !== "" ? Number(r.initialWeight) : null;
+    const currW = r.currentWeight !== undefined && r.currentWeight !== "" ? Number(r.currentWeight) : null;
+    const targW = r.targetWeight !== undefined && r.targetWeight !== "" ? Number(r.targetWeight) : null;
+    const parts = [];
+    if (initW !== null && !Number.isNaN(initW)) {
+      parts.push(`<span class="weight-pill">Inicial: <strong>${initW} kg</strong></span>`);
+    }
+    if (currW !== null && !Number.isNaN(currW)) {
+      parts.push(`<span class="weight-pill">Actual: <strong>${currW} kg</strong></span>`);
+    }
+    if (initW !== null && currW !== null && !Number.isNaN(initW) && !Number.isNaN(currW)) {
+      const diff = Math.round((currW - initW) * 10) / 10;
+      const sign = diff > 0 ? "+" : "";
+      parts.push(`<span class="weight-pill weight-diff-pill">Avance: ${sign}${diff} kg</span>`);
+    }
+    if (targW !== null && !Number.isNaN(targW)) {
+      parts.push(`<span class="weight-pill">Meta: <strong>${targW} kg</strong></span>`);
+    }
+    if (r.weightUpdatedAt && parts.length > 0) {
+      parts.push(`<span class="weight-pill">Control: ${escapeHtml(formatShortDate(r.weightUpdatedAt))}</span>`);
+    }
+    return parts.join("");
+  }
+
   function syncFormInputs() {
     inputStudentName.value = routine.studentName || "";
     inputStudentPhone.value = routine.studentPhone || "";
     inputGoal.value = routine.goal || "Hipertrofia & Masa Muscular";
     inputCoachName.value = routine.coachName || "";
+    if (inputInitialWeight) inputInitialWeight.value = routine.initialWeight ?? "";
+    if (inputCurrentWeight) inputCurrentWeight.value = routine.currentWeight ?? "";
+    if (inputTargetWeight) inputTargetWeight.value = routine.targetWeight ?? "";
+    const profeSummary = document.getElementById("profe-weight-summary");
+    if (profeSummary) {
+      const html = buildWeightPillsHtml(routine);
+      profeSummary.innerHTML = html;
+      profeSummary.style.display = html ? "flex" : "none";
+    }
     const currentDay = routine.days[activeDayIndex];
     inputDayLabel.value = currentDay ? currentDay.label : "";
   }
@@ -1006,6 +1044,12 @@
     }
     document.getElementById("student-view-meta").textContent =
       `Objetivo: ${routine.goal} · Profe: ${routine.coachName || "Staff Desafío"}`;
+    const studentWeightRow = document.getElementById("student-weight-row");
+    if (studentWeightRow) {
+      const weightHtml = buildWeightPillsHtml(routine);
+      studentWeightRow.innerHTML = weightHtml;
+      studentWeightRow.style.display = weightHtml ? "flex" : "none";
+    }
 
     const day = routine.days[activeDayIndex];
     if (!day) return;
@@ -1768,6 +1812,23 @@
     routine.coachName = e.target.value;
     saveRoutine();
   });
+
+  function handleWeightInputChange() {
+    if (inputInitialWeight) routine.initialWeight = inputInitialWeight.value.trim();
+    if (inputCurrentWeight) routine.currentWeight = inputCurrentWeight.value.trim();
+    if (inputTargetWeight) routine.targetWeight = inputTargetWeight.value.trim();
+    routine.weightUpdatedAt = new Date().toISOString();
+    saveRoutine();
+    const profeSummary = document.getElementById("profe-weight-summary");
+    if (profeSummary) {
+      const html = buildWeightPillsHtml(routine);
+      profeSummary.innerHTML = html;
+      profeSummary.style.display = html ? "flex" : "none";
+    }
+  }
+  if (inputInitialWeight) inputInitialWeight.addEventListener("input", handleWeightInputChange);
+  if (inputCurrentWeight) inputCurrentWeight.addEventListener("input", handleWeightInputChange);
+  if (inputTargetWeight) inputTargetWeight.addEventListener("input", handleWeightInputChange);
   inputDayLabel.addEventListener("input", (e) => {
     if (routine.days[activeDayIndex]) {
       routine.days[activeDayIndex].label = e.target.value;

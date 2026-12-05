@@ -1452,6 +1452,36 @@ textarea:focus {
   color: var(--lime);
 }
 
+.student-weight-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.weight-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  font-size: 0.76rem;
+  color: var(--text);
+}
+
+.weight-pill strong {
+  color: #fff;
+}
+
+.weight-diff-pill {
+  background: var(--lime-soft);
+  border-color: rgba(158, 230, 0, 0.45);
+  color: var(--lime);
+  font-weight: 700;
+}
+
 @media (max-width: 640px) {
   .compact-progress-grid {
     grid-template-columns: 1fr;
