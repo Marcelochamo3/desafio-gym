@@ -979,7 +979,7 @@
             <div class="student-card-actions">
               <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(st.username)}">Editar rutina</button>
               <button type="button" class="btn btn-outline btn-sm" data-wa-student="${escapeHtml(st.username)}">WhatsApp</button>
-              <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(st.username)}" data-delete-role="alumno">Quitar</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(st.username)}" data-delete-role="alumno">Eliminar al alumno</button>
             </div>
           </div>
         `;
@@ -1018,7 +1018,7 @@
               <span>Clave actual: <strong>${escapeHtml(p.password)}</strong></span>
             </div>
             <div class="student-card-actions">
-              <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(p.username)}" data-delete-role="profe">Quitar</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(p.username)}" data-delete-role="profe">Eliminar al profesor</button>
             </div>
           </div>
         `
@@ -1069,7 +1069,7 @@
                 <input type="checkbox" data-toggle-paid="${escapeHtml(a.username)}" ${paid ? "checked" : ""} />
                 <span>${paid ? "Cuota pagada" : "Tildar pagado"}</span>
               </label>
-              <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(a.username)}" data-delete-role="alumno">Quitar</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(a.username)}" data-delete-role="alumno">Eliminar al alumno</button>
             </div>
           </div>
         `;
