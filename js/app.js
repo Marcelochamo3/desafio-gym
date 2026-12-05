@@ -546,6 +546,10 @@
     viewAdmin.classList.toggle("active", role === "admin");
     viewProfe.classList.toggle("active", role === "profe");
     viewAlumno.classList.toggle("active", role === "alumno");
+    const appFooter = document.getElementById("app-footer");
+    if (appFooter) {
+      appFooter.style.display = role === "alumno" ? "" : "none";
+    }
     renderAll();
   }
 
