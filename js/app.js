@@ -2299,12 +2299,6 @@
     showToast("Mensaje copiado para WhatsApp");
   });
 
-  document.getElementById("btn-reset-day").addEventListener("click", () => {
-    routine.days[activeDayIndex].items.forEach((i) => (i.done = false));
-    saveRoutine();
-    renderStudentView();
-  });
-
   function openExerciseModal(exId) {
     const titleEl = document.getElementById("modal-custom-ex-title");
     const btnEl = document.getElementById("btn-custom-ex-submit");
