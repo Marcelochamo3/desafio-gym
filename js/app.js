@@ -1912,23 +1912,6 @@
     });
   }
 
-  const btnProfeGotoBib = document.getElementById("btn-profe-goto-biblioteca");
-  if (btnProfeGotoBib) {
-    btnProfeGotoBib.addEventListener("click", () => {
-      activeProfeSection = "biblioteca";
-      profeHasSelectedStudent = false;
-      renderAll();
-    });
-  }
-
-  const btnProfeBackFromLib = document.getElementById("btn-profe-back-from-lib");
-  if (btnProfeBackFromLib) {
-    btnProfeBackFromLib.addEventListener("click", () => {
-      activeProfeSection = "alumnos";
-      renderAll();
-    });
-  }
-
   const btnOpenPickEx = document.getElementById("btn-open-pick-ex");
   if (btnOpenPickEx) {
     btnOpenPickEx.addEventListener("click", () => {
