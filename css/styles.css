@@ -1114,3 +1114,64 @@ textarea:focus {
   .workout-right { justify-content: flex-end; }
   .rest-timer-bar { flex-wrap: wrap; }
 }
+
+/* Mis Alumnos Grid */
+.card-sub {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.students-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.student-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
+}
+
+.student-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-strong);
+}
+
+.student-card.active {
+  border-color: var(--lime);
+  background: rgba(158, 230, 0, 0.08);
+}
+
+.student-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.student-card-top h4 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.student-card-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.student-card-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}

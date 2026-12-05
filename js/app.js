@@ -1,12 +1,13 @@
 (function () {
   const STORAGE_KEY = "desafio_gym_app_v1";
+  const ROUTINES_MAP_KEY = "desafio_gym_routines_by_user_v1";
   const CUSTOM_EX_KEY = "desafio_gym_custom_ex_v1";
   const USERS_KEY = "desafio_gym_users_v1";
   const SESSION_KEY = "desafio_gym_session_v1";
 
   const DEFAULT_USERS = [
-    { username: "profe", password: "1234", role: "profe", fullName: "Staff Desafío" },
-    { username: "alumno", password: "1234", role: "alumno", fullName: "Lucas Fernández" }
+    { username: "profe", password: "1234", role: "profe", fullName: "Staff Desafío", phone: "", goal: "" },
+    { username: "alumno", password: "1234", role: "alumno", fullName: "Lucas Fernández", phone: "", goal: "Hipertrofia & Masa Muscular" }
   ];
 
   const MUSCLE_BADGE = {
@@ -79,6 +80,8 @@
 
   let customExercises = loadCustomExercises();
   let allExercises = [...window.DEFAULT_EXERCISES, ...customExercises];
+  let routinesByStudent = loadRoutinesMap();
+  let selectedStudentUsername = getFirstStudentUsername();
   let routine = loadInitialRoutine();
   let activeRole = session ? session.role : detectInitialRole();
   let activeDayIndex = 0;
@@ -124,6 +127,7 @@
   const profeDayTabs = document.getElementById("profe-day-tabs");
   const studentDayTabs = document.getElementById("student-day-tabs");
   const studentWorkoutList = document.getElementById("student-workout-list");
+  const studentsListEl = document.getElementById("students-list");
 
   function loadUsers() {
     try {
@@ -158,6 +162,30 @@
   function clearSession() {
     session = null;
     localStorage.removeItem(SESSION_KEY);
+  }
+
+  function loadRoutinesMap() {
+    try {
+      const raw = localStorage.getItem(ROUTINES_MAP_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      if (parsed && typeof parsed === "object") return parsed;
+    } catch {
+      // fallback
+    }
+    return {};
+  }
+
+  function saveRoutinesMap() {
+    try {
+      localStorage.setItem(ROUTINES_MAP_KEY, JSON.stringify(routinesByStudent));
+    } catch {
+      // ignore
+    }
+  }
+
+  function getFirstStudentUsername() {
+    const first = users.find((u) => u.role === "alumno");
+    return first ? first.username : "alumno";
   }
 
   function loadCustomExercises() {
@@ -209,6 +237,11 @@
   function saveRoutine() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(routine));
+      const targetUser = session && session.role === "alumno" ? session.username : selectedStudentUsername;
+      if (targetUser) {
+        routinesByStudent[targetUser] = routine;
+        saveRoutinesMap();
+      }
     } catch {
       // ignore storage quota errors
     }
@@ -243,16 +276,42 @@
     authScreen.classList.remove("active");
     appShell.style.display = "flex";
     headerUserLabel.textContent = user.fullName || user.username;
-    headerRoleBadge.textContent = user.role === "profe" ? "PROFESOR" : "ALUMNO";
+    headerRoleBadge.textContent = user.role === "profe" ? "ENTRENADOR" : "ALUMNO";
     headerRoleBadge.className = `badge ${user.role === "profe" ? "badge-cyan" : "badge-lime"}`;
 
     if (user.role === "profe") {
+      selectStudentForBuilder(selectedStudentUsername);
       routine.coachName = user.fullName || routine.coachName;
     } else if (!window.location.hash.startsWith("#rutina=")) {
-      routine.studentName = user.fullName || routine.studentName;
+      if (routinesByStudent[user.username]) {
+        routine = routinesByStudent[user.username];
+      } else {
+        routine = createDefaultRoutine();
+        routine.studentName = user.fullName || user.username;
+        routine.studentPhone = user.phone || "";
+        routine.goal = user.goal || routine.goal;
+      }
     }
     saveRoutine();
     setRole(user.role);
+  }
+
+  function selectStudentForBuilder(username) {
+    const student = users.find((u) => u.username === username && u.role === "alumno");
+    if (!student) return;
+    selectedStudentUsername = student.username;
+    if (routinesByStudent[student.username]) {
+      routine = routinesByStudent[student.username];
+    } else {
+      routine = createDefaultRoutine();
+      routine.studentName = student.fullName || student.username;
+      routine.studentPhone = student.phone || "";
+      routine.goal = student.goal || "Hipertrofia & Masa Muscular";
+      routine.coachName = (session && session.fullName) || "Staff Desafío";
+      routinesByStudent[student.username] = routine;
+      saveRoutinesMap();
+    }
+    activeDayIndex = 0;
   }
 
   function showAuthScreen(preselectRole) {
@@ -453,8 +512,43 @@
       .join("");
   }
 
+  function renderStudentsList() {
+    if (!studentsListEl) return;
+    const students = users.filter((u) => u.role === "alumno");
+    if (students.length === 0) {
+      studentsListEl.innerHTML = `<div class="empty-state">Todavía no creaste cuentas de alumnos. Tocá <strong>+ Crear cuenta de alumno</strong>.</div>`;
+      return;
+    }
+    studentsListEl.innerHTML = students
+      .map((st) => {
+        const isActive = st.username === selectedStudentUsername;
+        const stRoutine = routinesByStudent[st.username];
+        const exCount = stRoutine ? stRoutine.days.reduce((a, d) => a + d.items.length, 0) : 0;
+        const daysCount = stRoutine ? stRoutine.days.length : 0;
+        return `
+          <div class="student-card ${isActive ? "active" : ""}" data-select-student="${escapeHtml(st.username)}">
+            <div class="student-card-top">
+              <h4>${escapeHtml(st.fullName || st.username)}</h4>
+              <span class="badge ${isActive ? "badge-lime" : "badge-cyan"}">${isActive ? "ACTIVO" : `@${escapeHtml(st.username)}`}</span>
+            </div>
+            <div class="student-card-meta">
+              <span>Usuario: <strong>${escapeHtml(st.username)}</strong> · Clave: <strong>${escapeHtml(st.password)}</strong></span>
+              <span>Objetivo: ${escapeHtml(st.goal || "Personalizado")}</span>
+              <span>${daysCount} días · ${exCount} ejercicios asignados</span>
+            </div>
+            <div class="student-card-actions">
+              <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(st.username)}">Editar rutina</button>
+              <button type="button" class="btn btn-outline btn-sm" data-wa-student="${escapeHtml(st.username)}">WhatsApp</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
   function renderAll() {
     syncFormInputs();
+    renderStudentsList();
     renderStats();
     renderLibrary();
     renderDayTabs(profeDayTabs);
@@ -747,6 +841,22 @@
       return;
     }
 
+    const selectStudentBtn = e.target.closest("[data-select-student]");
+    if (selectStudentBtn) {
+      selectStudentForBuilder(selectStudentBtn.dataset.selectStudent);
+      renderAll();
+      showToast(`Editando rutina de ${routine.studentName}`);
+      return;
+    }
+
+    const waStudentBtn = e.target.closest("[data-wa-student]");
+    if (waStudentBtn) {
+      selectStudentForBuilder(waStudentBtn.dataset.waStudent);
+      renderAll();
+      openWhatsAppModal();
+      return;
+    }
+
     const closeBtn = e.target.closest("[data-close]");
     if (closeBtn) {
       closeModal(closeBtn.dataset.close);
@@ -785,9 +895,54 @@
     showToast("Rutina de ejemplo cargada");
   });
 
-  document.getElementById("btn-preview-student").addEventListener("click", () => {
-    setRole("alumno");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  document.getElementById("btn-assign-student").addEventListener("click", () => {
+    saveRoutine();
+    renderStudentsList();
+    showToast(`Rutina enviada a la cuenta de ${routine.studentName}`);
+  });
+
+  document.getElementById("btn-open-new-student").addEventListener("click", () => {
+    document.getElementById("new-student-error").textContent = "";
+    const modal = document.getElementById("modal-new-student");
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  });
+
+  document.getElementById("form-new-student").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fullName = document.getElementById("new-student-fullname").value.trim();
+    const username = document.getElementById("new-student-username").value.trim().toLowerCase();
+    const password = document.getElementById("new-student-password").value;
+    const phone = document.getElementById("new-student-phone").value.trim();
+    const goal = document.getElementById("new-student-goal").value;
+    const errEl = document.getElementById("new-student-error");
+
+    if (!fullName || !username || !password) {
+      errEl.textContent = "Completá nombre, usuario y contraseña.";
+      return;
+    }
+    if (users.some((u) => u.username === username)) {
+      errEl.textContent = "Ese usuario ya existe. Elegí otro.";
+      return;
+    }
+
+    const newStudent = { username, password, role: "alumno", fullName, phone, goal };
+    users.push(newStudent);
+    saveUsers();
+
+    const newRoutine = createDefaultRoutine();
+    newRoutine.studentName = fullName;
+    newRoutine.studentPhone = phone;
+    newRoutine.goal = goal;
+    newRoutine.coachName = (session && session.fullName) || "Staff Desafío";
+    routinesByStudent[username] = newRoutine;
+    saveRoutinesMap();
+
+    selectStudentForBuilder(username);
+    e.target.reset();
+    closeModal("modal-new-student");
+    renderAll();
+    showToast(`Cuenta creada para ${fullName} (@${username})`);
   });
 
   document.getElementById("btn-whatsapp-modal").addEventListener("click", openWhatsAppModal);
