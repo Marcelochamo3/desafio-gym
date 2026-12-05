@@ -140,7 +140,7 @@
       days: [
         {
           id: "day-1",
-          label: "Semana 1 · Empuje (Pecho / Hombros / Tríceps)",
+          label: "Día 1 de la semana · Empuje (Pecho / Hombros / Tríceps)",
           items: [
             makeRoutineItem("pecho-press-banca", "4", "8-10", "90s", "Controlar la bajada en 2 segundos"),
             makeRoutineItem("pecho-press-inclinado", "3", "10-12", "75s", ""),
@@ -150,7 +150,7 @@
         },
         {
           id: "day-2",
-          label: "Semana 2 · Tracción (Espalda / Bíceps / Core)",
+          label: "Día 2 de la semana · Tracción (Espalda / Bíceps / Core)",
           items: [
             makeRoutineItem("espalda-jalon-pecho", "4", "10-12", "75s", "Pecho bien arriba"),
             makeRoutineItem("espalda-remo-polea", "4", "10-12", "75s", ""),
@@ -160,7 +160,7 @@
         },
         {
           id: "day-3",
-          label: "Semana 3 · Piernas Completas & Cardio",
+          label: "Día 3 de la semana · Piernas Completas & Cardio",
           items: [
             makeRoutineItem("piernas-sentadilla", "4", "8-10", "120s", "Priorizar buena profundidad"),
             makeRoutineItem("piernas-prensa", "4", "10-12", "90s", ""),
@@ -686,7 +686,7 @@
   function renderDayTabs(container) {
     container.innerHTML = routine.days
       .map((day, idx) => {
-        const shortName = `Semana ${idx + 1}`;
+        const shortName = `Día ${idx + 1} de la semana`;
         return `<button type="button" class="day-tab ${idx === activeDayIndex ? "active" : ""}" data-day-idx="${idx}">${shortName} (${day.items.length})</button>`;
       })
       .join("");
@@ -750,7 +750,7 @@
     const day = routine.days[activeDayIndex];
     if (!day) return;
 
-    document.getElementById("student-day-heading").textContent = day.label || `Semana ${activeDayIndex + 1}`;
+    document.getElementById("student-day-heading").textContent = day.label || `Día ${activeDayIndex + 1} de la semana`;
 
     // Alerta de cuota (solo alumno, días 1 al 10, si está activada por admin y no pagó)
     const cuotaAlertEl = document.getElementById("student-cuota-alert");
@@ -868,7 +868,7 @@
             <div class="student-card-meta">
               <span>Usuario: <strong>${escapeHtml(st.username)}</strong> · Clave: <strong>${escapeHtml(st.password)}</strong></span>
               <span>Objetivo: ${escapeHtml(st.goal || "Personalizado")}</span>
-              <span>${daysCount} semanas · ${exCount} ejercicios · Cuota: <strong>${paid ? "Pagada" : "Pendiente"}</strong></span>
+              <span>${daysCount} días · ${exCount} ejercicios · Cuota: <strong>${paid ? "Pagada" : "Pendiente"}</strong></span>
             </div>
             <div class="student-card-actions">
               <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(st.username)}">Editar rutina</button>
@@ -1309,13 +1309,13 @@
     const nextNum = routine.days.length + 1;
     routine.days.push({
       id: `day-${nextNum}`,
-      label: `Semana ${nextNum} · Entrenamiento`,
+      label: `Día ${nextNum} de la semana · Entrenamiento`,
       items: []
     });
     activeDayIndex = routine.days.length - 1;
     saveRoutine();
     renderAll();
-    showToast(`Semana ${nextNum} agregada`);
+    showToast(`Día ${nextNum} de la semana agregado`);
   });
 
   const adminSearchInput = document.getElementById("admin-search-student");
