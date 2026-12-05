@@ -732,6 +732,8 @@
       labelEl.textContent = role === "admin" ? "Usuario Administrador" : "Número de DNI (o usuario)";
     }
     authUsername.placeholder = role === "admin" ? "Ej: quinta" : "Ej: tu número de DNI";
+    authUsername.inputMode = role === "admin" ? "text" : "numeric";
+    authPassword.inputMode = "text";
     authError.textContent = "";
     authUsername.value = "";
     authPassword.value = "";

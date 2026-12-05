@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=15" />
+  <link rel="stylesheet" href="./css/styles.css?v=16" />
 </head>
 
 <body>
@@ -59,7 +59,7 @@
           <div class="field">
             <label for="auth-password">Contraseña</label>
             <div class="password-wrap">
-              <input id="auth-password" type="password" required placeholder="••••••••" autocomplete="current-password" />
+              <input id="auth-password" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="••••••••" autocomplete="current-password" />
               <button type="button" class="pwd-toggle-btn" data-toggle-pwd="auth-password" aria-label="Mostrar u ocultar contraseña" title="Ver contraseña">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -585,7 +585,7 @@
         <div class="field">
           <label for="pwd-current">Contraseña actual</label>
           <div class="password-wrap">
-            <input id="pwd-current" type="password" required placeholder="••••••••" />
+            <input id="pwd-current" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="••••••••" />
             <button type="button" class="pwd-toggle-btn" data-toggle-pwd="pwd-current" aria-label="Mostrar u ocultar contraseña" title="Ver contraseña">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -597,7 +597,7 @@
         <div class="field">
           <label for="pwd-new">Nueva contraseña</label>
           <div class="password-wrap">
-            <input id="pwd-new" type="password" required placeholder="Mínimo 4 caracteres" />
+            <input id="pwd-new" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="Mínimo 4 caracteres" />
             <button type="button" class="pwd-toggle-btn" data-toggle-pwd="pwd-new" aria-label="Mostrar u ocultar contraseña" title="Ver contraseña">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -609,7 +609,7 @@
         <div class="field">
           <label for="pwd-confirm">Confirmar nueva contraseña</label>
           <div class="password-wrap">
-            <input id="pwd-confirm" type="password" required placeholder="Repetir contraseña" />
+            <input id="pwd-confirm" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="Repetir contraseña" />
             <button type="button" class="pwd-toggle-btn" data-toggle-pwd="pwd-confirm" aria-label="Mostrar u ocultar contraseña" title="Ver contraseña">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -630,8 +630,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=15"></script>
-  <script src="./js/app.js?v=15"></script>
+  <script src="./js/exercises.js?v=16"></script>
+  <script src="./js/app.js?v=16"></script>
 </body>
 
 </html>
