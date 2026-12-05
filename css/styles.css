@@ -129,6 +129,22 @@ a {
   font-size: 0.92rem;
 }
 
+.auth-info-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.auth-address {
+  color: #e4e4e7 !important;
+  font-weight: 600;
+}
+
+.auth-hours {
+  font-size: 0.86rem !important;
+}
+
 .auth-step {
   display: none;
   flex-direction: column;

@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=25" />
+  <link rel="stylesheet" href="./css/styles.css?v=26" />
 </head>
 
 <body>
@@ -23,7 +23,10 @@
       <div class="auth-brand">
         <img src="./assets/logo-desafio.jpg" alt="Desafío Gimnasio" class="auth-logo" />
         <h1>Desafío Gimnasio</h1>
-        <p>51 Esq. 16 B° Jardín · Lun a Vie 7–11 y 14–22:30 hs · Sáb 17–19 hs</p>
+        <div class="auth-info-box">
+          <p class="auth-address">51 Esq. 16 B° Jardín · Roque Sáenz Peña</p>
+          <p class="auth-hours">Lun a Vie: 7 a 11 hs y 14 a 22:30 hs · Sáb: 17 a 19 hs</p>
+        </div>
       </div>
 
       <!-- Paso 1: Elegir Rol (3 botones: Administrador, Entrenador, Alumno) -->
@@ -415,9 +418,8 @@
     <!-- Footer Institucional (solo visible en modo Alumno) -->
     <footer id="app-footer" class="app-footer">
       <div class="footer-inner">
-        <span><strong>Desafío Gimnasio</strong> · Centro de Salud Corporal · 51 Esq. 16 B° Jardín · Tel:
-          3644-614464</span>
-        <span>Lun a Vie 7–11 / 14–22:30 hs · Sáb 17–19 hs</span>
+        <span><strong>Desafío Gimnasio</strong> · Centro de Salud Corporal · 51 Esq. 16 B° Jardín · Roque Sáenz Peña · Tel: 3644-614464</span>
+        <span>Lun a Vie: 7 a 11 hs y 14 a 22:30 hs · Sáb: 17 a 19 hs</span>
       </div>
     </footer>
   </div>
@@ -640,8 +642,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=25"></script>
-  <script src="./js/app.js?v=25"></script>
+  <script src="./js/exercises.js?v=26"></script>
+  <script src="./js/app.js?v=26"></script>
 </body>
 
 </html>
