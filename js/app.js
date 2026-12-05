@@ -1313,7 +1313,8 @@
     const profeEditingName = document.getElementById("profe-editing-name");
 
     if (profeStudentsPanel) {
-      profeStudentsPanel.style.display = activeProfeSection === "alumnos" ? "" : "none";
+      profeStudentsPanel.style.display =
+        activeProfeSection === "alumnos" && !profeHasSelectedStudent ? "" : "none";
     }
     if (profeLibraryPanel) {
       profeLibraryPanel.style.display = activeProfeSection === "biblioteca" ? "" : "none";
@@ -1902,9 +1903,7 @@
       const item = e.target.closest("[data-profe-section]");
       if (!item) return;
       activeProfeSection = item.dataset.profeSection;
-      if (activeProfeSection === "biblioteca") {
-        profeHasSelectedStudent = false;
-      }
+      profeHasSelectedStudent = false;
       profeDrawer.classList.remove("open");
       btnProfeMenu.classList.remove("open");
       btnProfeMenu.setAttribute("aria-expanded", "false");
