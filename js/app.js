@@ -1732,27 +1732,7 @@
     }
   }
 
-  function togglePresentStudent(username) {
-    if (!username) return;
-    const list = Array.isArray(appSettings.presentStudents) ? [...appSettings.presentStudents] : [];
-    const idx = list.indexOf(username);
-    if (idx >= 0) {
-      list.splice(idx, 1);
-    } else {
-      list.unshift(username);
-    }
-    appSettings.presentStudents = list;
-
-    const todayKey = getTodayDateKey();
-    if (!appSettings.dailyStats || typeof appSettings.dailyStats !== "object") {
-      appSettings.dailyStats = {};
-    }
-    const dayList = Array.isArray(appSettings.dailyStats[todayKey]) ? [...appSettings.dailyStats[todayKey]] : [];
-    if (!dayList.includes(username)) {
-      dayList.push(username);
-      appSettings.dailyStats[todayKey] = dayList;
-    }
-
+  function saveAppSettingsToSupabase() {
     saveAppSettings();
     sbUpsert(
       SB_TABLES.routines,
@@ -1765,10 +1745,64 @@
       ],
       "student_username"
     );
-    renderProfeAhoraView();
+  }
+
+  function togglePresentStudent(username, recordAttendance) {
+    if (!username) return;
+    const list = Array.isArray(appSettings.presentStudents) ? [...appSettings.presentStudents] : [];
+    const idx = list.indexOf(username);
     const st = users.find((u) => u.username === username);
     const stName = st ? st.fullName || st.username : username;
-    showToast(idx >= 0 ? `${stName} salió de Entrenando ahora` : `${stName} marcado como presente ahora`);
+
+    if (idx < 0) {
+      list.unshift(username);
+      appSettings.presentStudents = list;
+      saveAppSettingsToSupabase();
+      renderProfeAhoraView();
+      showToast(`${stName} marcado como presente ahora`);
+      return;
+    }
+
+    list.splice(idx, 1);
+    appSettings.presentStudents = list;
+
+    if (recordAttendance) {
+      const todayKey = getTodayDateKey();
+      if (!appSettings.dailyStats || typeof appSettings.dailyStats !== "object") {
+        appSettings.dailyStats = {};
+      }
+      const dayList = Array.isArray(appSettings.dailyStats[todayKey]) ? [...appSettings.dailyStats[todayKey]] : [];
+      if (!dayList.includes(username)) {
+        dayList.push(username);
+        appSettings.dailyStats[todayKey] = dayList;
+      }
+
+      // También registrar en la asistencia mensual del alumno
+      let stRoutine = routinesByStudent[username];
+      if (!stRoutine) {
+        stRoutine = createDefaultRoutine();
+        if (st) {
+          stRoutine.studentName = st.fullName || st.username;
+          stRoutine.studentPhone = st.phone || "";
+          stRoutine.goal = st.goal || stRoutine.goal;
+        }
+      }
+      if (!Array.isArray(stRoutine.attendanceDates)) stRoutine.attendanceDates = [];
+      if (!stRoutine.attendanceDates.includes(todayKey)) {
+        stRoutine.attendanceDates.push(todayKey);
+        routinesByStudent[username] = stRoutine;
+        saveRoutinesMap();
+        pushRoutineToSupabase(username, stRoutine);
+      }
+      saveAppSettingsToSupabase();
+      renderProfeAhoraView();
+      renderAdminView();
+      showToast(`${stName} terminó · Asistencia registrada`);
+    } else {
+      saveAppSettingsToSupabase();
+      renderProfeAhoraView();
+      showToast(`${stName} quitado sin marcar asistencia`);
+    }
   }
 
   function renderProfeAhoraView() {
@@ -1793,10 +1827,13 @@
           .map((st) => {
             const isExpanded = st.username === expandedPresentUsername;
             return `
-          <button type="button" class="ahora-mini-pill ${isExpanded ? "active" : ""}" data-expand-present="${escapeHtml(st.username)}">
-            <span>${escapeHtml(st.fullName || st.username)}</span>
-            <span>${isExpanded ? "▴" : "▾"}</span>
-          </button>
+          <div class="ahora-pill-wrap">
+            <button type="button" class="ahora-mini-pill ${isExpanded ? "active" : ""}" data-expand-present="${escapeHtml(st.username)}">
+              <span>${escapeHtml(st.fullName || st.username)}</span>
+              <span>${isExpanded ? "▴" : "▾"}</span>
+            </button>
+            <button type="button" class="ahora-pill-x" data-cancel-present="${escapeHtml(st.username)}" title="Quitar (error de selección)" aria-label="Quitar por error">&times;</button>
+          </div>
         `;
           })
           .join("")
@@ -1842,7 +1879,8 @@
             </div>
             <div class="lib-actions">
               <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(targetUser.username)}">Editar rutina</button>
-              <button type="button" class="btn btn-outline btn-sm" data-toggle-present="${escapeHtml(targetUser.username)}">Terminó</button>
+              <button type="button" class="btn btn-lime btn-sm" data-finish-present="${escapeHtml(targetUser.username)}">Terminó</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-cancel-present="${escapeHtml(targetUser.username)}" title="Quitar por error">&times;</button>
             </div>
           </div>
           <div class="day-tabs">${dayTabsHtml}</div>
@@ -2313,9 +2351,21 @@
   });
 
   document.addEventListener("click", (e) => {
+    const finishPresentBtn = e.target.closest("[data-finish-present]");
+    if (finishPresentBtn) {
+      togglePresentStudent(finishPresentBtn.dataset.finishPresent, true);
+      return;
+    }
+
+    const cancelPresentBtn = e.target.closest("[data-cancel-present]");
+    if (cancelPresentBtn) {
+      togglePresentStudent(cancelPresentBtn.dataset.cancelPresent, false);
+      return;
+    }
+
     const togglePresentBtn = e.target.closest("[data-toggle-present]");
     if (togglePresentBtn) {
-      togglePresentStudent(togglePresentBtn.dataset.togglePresent);
+      togglePresentStudent(togglePresentBtn.dataset.togglePresent, false);
       return;
     }
 
