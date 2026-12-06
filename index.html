@@ -71,7 +71,7 @@
       background: linear-gradient(90deg, #00b8c8, #9ee600);
     }
   </style>
-  <link rel="stylesheet" href="./css/styles.css?v=78" />
+  <link rel="stylesheet" href="./css/styles.css?v=79" />
   <script>
     if (
       new URLSearchParams(window.location.search).get("instalar") === "1" &&
@@ -198,9 +198,9 @@
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="cuotas">Asistencia y Cuotas</button>
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="config">Configuración de Cuota Mensual</button>
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="all">Ver Todo</button>
-        <button type="button" class="admin-nav-item active" data-role-menu="profe" data-profe-section="alumnos">Mis Alumnos</button>
+        <button type="button" class="admin-nav-item active" data-role-menu="profe" data-profe-section="alumnos">Alumnos</button>
         <button type="button" class="admin-nav-item" data-role-menu="profe" data-profe-section="ahora">Entrenando ahora</button>
-        <button type="button" class="admin-nav-item" data-role-menu="profe" data-profe-section="biblioteca">Biblioteca de Ejercicios</button>
+        <button type="button" class="admin-nav-item" data-role-menu="profe" data-profe-section="biblioteca">Ejercicios</button>
         <div id="nav-drawer-divider" class="nav-drawer-divider"></div>
         <button id="btn-open-change-pwd" type="button" class="admin-nav-item">Cambiar clave</button>
         <button id="btn-logout" type="button" class="admin-nav-item admin-nav-item-danger">Salir</button>
@@ -426,7 +426,7 @@
         <div id="profe-students-panel" class="card card-glass">
           <div class="card-header">
             <div>
-              <h2>1. Mis Alumnos</h2>
+              <h2>1. Alumnos</h2>
               <p class="card-sub">Seleccioná un alumno para ver o editar su rutina, o creale una cuenta nueva.</p>
             </div>
             <div class="lib-actions">
@@ -469,7 +469,7 @@
         <div id="profe-library-panel" class="card card-glass" style="display: none;">
           <div class="card-header">
             <div>
-              <h2>Biblioteca de Ejercicios</h2>
+              <h2>Ejercicios</h2>
               <p class="card-sub">Agregá, editá (incluido el link de YouTube) o quitá ejercicios disponibles para todas las rutinas.</p>
             </div>
             <div class="lib-actions">
@@ -951,8 +951,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=78"></script>
-  <script src="./js/app.js?v=78"></script>
+  <script src="./js/exercises.js?v=79"></script>
+  <script src="./js/app.js?v=79"></script>
 </body>
 
 </html>

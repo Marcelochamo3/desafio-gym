@@ -1042,7 +1042,7 @@
       return matchMuscle && matchQuery;
     });
     if (filtered.length === 0) {
-      pickListEl.innerHTML = `<div class="empty-state">No hay ejercicios con ese filtro. Podés agregar nuevos desde Biblioteca de Ejercicios.</div>`;
+      pickListEl.innerHTML = `<div class="empty-state">No hay ejercicios con ese filtro. Podés agregar nuevos desde Ejercicios.</div>`;
       return;
     }
     pickListEl.innerHTML = filtered
