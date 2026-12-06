@@ -1827,13 +1827,10 @@
           .map((st) => {
             const isExpanded = st.username === expandedPresentUsername;
             return `
-          <div class="ahora-pill-wrap">
-            <button type="button" class="ahora-mini-pill ${isExpanded ? "active" : ""}" data-expand-present="${escapeHtml(st.username)}">
-              <span>${escapeHtml(st.fullName || st.username)}</span>
-              <span>${isExpanded ? "▴" : "▾"}</span>
-            </button>
-            <button type="button" class="ahora-pill-x" data-cancel-present="${escapeHtml(st.username)}" title="Quitar (error de selección)" aria-label="Quitar por error">&times;</button>
-          </div>
+          <button type="button" class="ahora-mini-pill ${isExpanded ? "active" : ""}" data-expand-present="${escapeHtml(st.username)}">
+            <span>${escapeHtml(st.fullName || st.username)}</span>
+            <span>${isExpanded ? "▴" : "▾"}</span>
+          </button>
         `;
           })
           .join("")
@@ -1872,7 +1869,8 @@
 
         expandedEl.style.display = "flex";
         expandedEl.innerHTML = `
-          <div class="card-header" style="margin-bottom: 0;">
+          <button type="button" class="ahora-expanded-x" data-cancel-present="${escapeHtml(targetUser.username)}" title="Quitar por error (no asistió)" aria-label="Quitar por error">&times;</button>
+          <div class="card-header ahora-expanded-head" style="margin-bottom: 0;">
             <div>
               <h3 style="margin: 0; font-size: 1.2rem;">${escapeHtml(targetUser.fullName || targetUser.username)}</h3>
               <p class="card-sub">DNI ${escapeHtml(targetUser.username)} · ${escapeHtml(targetUser.goal || "Personalizado")}</p>
@@ -1880,7 +1878,6 @@
             <div class="lib-actions">
               <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(targetUser.username)}">Editar rutina</button>
               <button type="button" class="btn btn-lime btn-sm" data-finish-present="${escapeHtml(targetUser.username)}">Terminó</button>
-              <button type="button" class="btn btn-danger-outline btn-sm" data-cancel-present="${escapeHtml(targetUser.username)}" title="Quitar por error">&times;</button>
             </div>
           </div>
           <div class="day-tabs">${dayTabsHtml}</div>
