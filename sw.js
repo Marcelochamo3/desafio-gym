@@ -1,5 +1,5 @@
 // Service Worker ligero (Network-First) para habilitar instalación PWA sin atrapar versiones viejas
-const CACHE_NAME = "desafio-gym-pwa-v1";
+const CACHE_NAME = "desafio-gym-pwa-v2";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

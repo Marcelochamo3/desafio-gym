@@ -3311,6 +3311,7 @@
   } else {
     showAuthScreen();
   }
+  document.documentElement.classList.add("app-ready");
   syncAllFromSupabase().finally(hideSplashScreen);
   setTimeout(hideSplashScreen, 1300);
   setInterval(() => {

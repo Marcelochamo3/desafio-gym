@@ -13,7 +13,6 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=74" />
   <style>
     html, body {
       margin: 0;
@@ -21,10 +20,15 @@
       color: #f4f4f5;
       font-family: system-ui, -apple-system, sans-serif;
     }
+    html:not(.app-ready) #auth-screen,
+    html:not(.app-ready) #app-shell,
+    html:not(.app-ready):not(.install-promo-mode) .modal-backdrop {
+      display: none !important;
+    }
     .splash-screen {
       position: fixed;
       inset: 0;
-      z-index: 90;
+      z-index: 9999;
       background: #09090b;
       display: flex;
       flex-direction: column;
@@ -67,6 +71,7 @@
       background: linear-gradient(90deg, #00b8c8, #9ee600);
     }
   </style>
+  <link rel="stylesheet" href="./css/styles.css?v=75" />
   <script>
     if (
       new URLSearchParams(window.location.search).get("instalar") === "1" &&
@@ -946,8 +951,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=74"></script>
-  <script src="./js/app.js?v=74"></script>
+  <script src="./js/exercises.js?v=75"></script>
+  <script src="./js/app.js?v=75"></script>
 </body>
 
 </html>
