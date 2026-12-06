@@ -1185,7 +1185,6 @@
             </div>
             <div class="student-card-actions">
               <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(st.username)}">Editar rutina</button>
-              <button type="button" class="btn btn-outline btn-sm" data-wa-student="${escapeHtml(st.username)}">WhatsApp</button>
               <button type="button" class="btn btn-outline btn-sm" data-reset-pwd="${escapeHtml(st.username)}" data-reset-role="alumno">Resetear clave</button>
               <button type="button" class="btn btn-danger-outline btn-sm" data-delete-user="${escapeHtml(st.username)}" data-delete-role="alumno">Eliminar al alumno</button>
             </div>
@@ -1556,42 +1555,6 @@
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(clean))));
     const base = window.location.href.split("#")[0];
     return `${base}#rutina=${encoded}`;
-  }
-
-  function buildWhatsAppMessage() {
-    const lines = [];
-    lines.push(`*DESAFÍO GIMNASIO — TU RUTINA*`);
-    lines.push(`Alumno: *${routine.studentName || "Atleta"}*`);
-    lines.push(`Objetivo: ${routine.goal}`);
-    lines.push(`Profe: ${routine.coachName || "Staff Desafío"}`);
-    lines.push("");
-
-    routine.days.forEach((day, idx) => {
-      if (day.items.length === 0) return;
-      lines.push(`*${day.label || `Día ${idx + 1}`}*`);
-      day.items.forEach((item, i) => {
-        const ex = getExerciseById(item.exerciseId);
-        let row = `${i + 1}. ${ex.name} — ${item.sets}x${item.reps} (Desc: ${item.rest})`;
-        if (ex.videoUrl) row += `\n   Video: ${ex.videoUrl}`;
-        if (item.note) row += `\n   Nota: ${item.note}`;
-        lines.push(row);
-      });
-      lines.push("");
-    });
-
-    lines.push(`Seguinos en Instagram: https://www.instagram.com/desafiogimnasio/`);
-    return lines.join("\n");
-  }
-
-  function openWhatsAppModal() {
-    const msg = buildWhatsAppMessage();
-    document.getElementById("whatsapp-preview-text").value = msg;
-    const phone = (routine.studentPhone || "").replace(/\D/g, "");
-    const baseWa = phone ? `https://wa.me/${phone}` : `https://wa.me/`;
-    document.getElementById("btn-send-wa").href = `${baseWa}?text=${encodeURIComponent(msg)}`;
-    const modal = document.getElementById("modal-whatsapp");
-    modal.classList.add("open");
-    modal.setAttribute("aria-hidden", "false");
   }
 
   // Timer helpers
@@ -1973,14 +1936,6 @@
       return;
     }
 
-    const waStudentBtn = e.target.closest("[data-wa-student]");
-    if (waStudentBtn) {
-      selectStudentForBuilder(waStudentBtn.dataset.waStudent);
-      renderAll();
-      openWhatsAppModal();
-      return;
-    }
-
     const closeBtn = e.target.closest("[data-close]");
     if (closeBtn) {
       closeModal(closeBtn.dataset.close);
@@ -2289,14 +2244,6 @@
     closeModal("modal-new-student");
     renderAll();
     showToast(`Alumno ${fullName} creado (Usuario/Clave: ${dni})`);
-  });
-
-  document.getElementById("btn-whatsapp-modal").addEventListener("click", openWhatsAppModal);
-
-  document.getElementById("btn-copy-wa").addEventListener("click", async () => {
-    const text = document.getElementById("whatsapp-preview-text").value;
-    await navigator.clipboard.writeText(text);
-    showToast("Mensaje copiado para WhatsApp");
   });
 
   function openExerciseModal(exId) {
