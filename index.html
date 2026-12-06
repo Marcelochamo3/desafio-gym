@@ -13,7 +13,16 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=64" />
+  <link rel="stylesheet" href="./css/styles.css?v=65" />
+  <script>
+    if (
+      new URLSearchParams(window.location.search).get("instalar") === "1" &&
+      !window.matchMedia("(display-mode: standalone)").matches &&
+      window.navigator.standalone !== true
+    ) {
+      document.documentElement.classList.add("install-promo-mode");
+    }
+  </script>
 </head>
 
 <body>
@@ -821,8 +830,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=64"></script>
-  <script src="./js/app.js?v=64"></script>
+  <script src="./js/exercises.js?v=65"></script>
+  <script src="./js/app.js?v=65"></script>
 </body>
 
 </html>

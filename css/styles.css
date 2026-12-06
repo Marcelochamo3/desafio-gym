@@ -2031,6 +2031,15 @@ textarea:focus {
   z-index: 95 !important;
 }
 
+html.install-promo-mode #auth-screen,
+html.install-promo-mode #app-shell {
+  display: none !important;
+}
+
+html.install-promo-mode #modal-install-promo {
+  display: flex !important;
+}
+
 .install-promo-clean {
   width: min(380px, 90vw);
   display: flex;
