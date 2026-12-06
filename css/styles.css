@@ -2157,6 +2157,27 @@ html.install-promo-mode #splash-screen {
   border-bottom: 0;
 }
 
+.admin-student-card {
+  cursor: pointer;
+}
+
+.admin-student-card.collapsed {
+  padding: 12px 14px;
+  gap: 0;
+}
+
+.admin-student-card.collapsed .student-card-meta,
+.admin-student-card.collapsed .payment-history-inline,
+.admin-student-card.collapsed .student-card-actions {
+  display: none;
+}
+
+.admin-student-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
 .install-promo-clean {
   width: min(380px, 90vw);
   display: flex;

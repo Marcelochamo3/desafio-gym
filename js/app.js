@@ -288,6 +288,7 @@
   if (activeAdminSection === "estadisticas") activeAdminSection = "cuotas";
   let activeAcTab = "resumen";
   let adminAcSearch = "";
+  let expandedAdminStudent = "";
   let selectedCuotasMonth = getCurrentMonthKey();
   let selectedStatsDate = getTodayDateKey();
 
@@ -1602,11 +1603,18 @@
                     .join("")}</div>`
                 : `<span>Sin pagos registrados todavía</span>`;
 
+              const isExpanded = expandedAdminStudent === a.username;
               return `
-          <div class="student-card">
+          <div class="student-card admin-student-card ${isExpanded ? "active" : "collapsed"}" data-toggle-admin-student="${escapeHtml(a.username)}">
             <div class="student-card-top">
-              <h4>${escapeHtml(a.fullName || a.username)}</h4>
-              <span class="badge ${paid ? "badge-lime" : "badge-magenta"}">${paid ? "PAGADO" : "PENDIENTE"}</span>
+              <div>
+                <h4>${escapeHtml(a.fullName || a.username)}</h4>
+                <div class="admin-student-sub">DNI ${escapeHtml(a.username)}</div>
+              </div>
+              <div class="lib-actions">
+                <span class="badge ${paid ? "badge-lime" : "badge-magenta"}">${paid ? "PAGADO" : "PENDIENTE"}</span>
+                <span style="color:var(--text-muted);font-size:0.9rem;">${isExpanded ? "▴" : "▾"}</span>
+              </div>
             </div>
             <div class="student-card-meta">
               <span>DNI / Usuario: <strong>${escapeHtml(a.username)}</strong></span>
@@ -2428,6 +2436,14 @@
       const ws = document.getElementById("profe-student-workspace");
       if (ws) ws.scrollIntoView({ behavior: "smooth", block: "start" });
       showToast(`Editando rutina y datos de ${routine.studentName}`);
+      return;
+    }
+
+    const toggleAdminStuBtn = e.target.closest("[data-toggle-admin-student]");
+    if (toggleAdminStuBtn && !e.target.closest("button, a, input, label")) {
+      const uname = toggleAdminStuBtn.dataset.toggleAdminStudent;
+      expandedAdminStudent = expandedAdminStudent === uname ? "" : uname;
+      renderAdminView();
       return;
     }
 
