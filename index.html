@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=71" />
+  <link rel="stylesheet" href="./css/styles.css?v=72" />
   <script>
     if (
       new URLSearchParams(window.location.search).get("instalar") === "1" &&
@@ -137,8 +137,7 @@
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="notificaciones">Generar Notificación</button>
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="profes">Profesores / Entrenadores</button>
         <button type="button" class="admin-nav-item active" data-role-menu="admin" data-admin-section="alumnos">Alumnos</button>
-        <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="cuotas">Cuotas por Mes (Pagaron / Faltan)</button>
-        <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="estadisticas">Estadísticas</button>
+        <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="cuotas">Asistencia y Cuotas</button>
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="config">Configuración de Cuota Mensual</button>
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="all">Ver Todo</button>
         <button type="button" class="admin-nav-item active" data-role-menu="profe" data-profe-section="alumnos">Mis Alumnos</button>
@@ -175,53 +174,103 @@
         <div class="card card-glass" data-admin-panel="cuotas">
           <div class="card-header">
             <div>
-              <h2>Control de Cuotas por Mes</h2>
-              <p class="card-sub">Elegí un mes para ver quiénes pagaron y quiénes faltan pagar.</p>
+              <h2>Asistencia y Cuotas</h2>
+              <p class="card-sub">Control unificado de pagos mensuales, asistencia diaria y exportación a Excel.</p>
             </div>
             <div class="lib-actions">
               <input id="admin-cuotas-month" type="month" class="month-picker-input" />
-              <span id="admin-cuotas-paid-count" class="badge badge-lime">0 Pagaron</span>
-              <span id="admin-cuotas-pending-count" class="badge badge-magenta">0 Faltan</span>
+              <button id="btn-admin-export-excel" type="button" class="btn btn-lime btn-sm">Exportar Excel (.csv)</button>
             </div>
           </div>
-          <div class="cuotas-split-grid">
-            <div class="cuotas-col">
-              <h3 class="cuotas-col-title cuotas-col-pending">Faltan pagar</h3>
-              <div id="admin-cuotas-pending-list" class="payment-history-list"></div>
-            </div>
-            <div class="cuotas-col">
-              <h3 class="cuotas-col-title cuotas-col-paid">Pagaron</h3>
-              <div id="admin-cuotas-paid-list" class="payment-history-list"></div>
-            </div>
-          </div>
-        </div>
 
-        <div class="card card-glass" data-admin-panel="estadisticas">
-          <div class="card-header">
-            <div>
-              <h2>Estadísticas de Asistencia Diaria</h2>
-              <p class="card-sub">Total de alumnos que entrenaron cada día (presentes ahora + quienes ya terminaron).</p>
-            </div>
-            <input id="admin-stats-date" type="date" class="month-picker-input" />
-          </div>
-          <div class="admin-stats-summary">
+          <div class="admin-kpi-grid">
             <div class="stat-pill">
-              <strong id="admin-stats-total">0</strong>
-              <span>Total del día</span>
+              <strong id="admin-cuotas-paid-count">0</strong>
+              <span>Pagaron el mes</span>
             </div>
             <div class="stat-pill">
-              <strong id="admin-stats-now">0</strong>
-              <span>Presentes ahora</span>
+              <strong id="admin-cuotas-pending-count">0</strong>
+              <span>Faltan pagar</span>
             </div>
             <div class="stat-pill">
-              <strong id="admin-stats-finished">0</strong>
-              <span>Ya terminaron</span>
+              <strong id="admin-month-att-count">0</strong>
+              <span>Asistencias del mes</span>
+            </div>
+            <div class="stat-pill">
+              <strong id="admin-today-att-count">0</strong>
+              <span>Entrenaron hoy</span>
             </div>
           </div>
-          <div id="admin-stats-list" class="payment-history-list" style="margin-top: 14px;"></div>
-          <div class="ahora-divider"></div>
-          <h3 style="font-size: 1rem; margin-bottom: 10px;">Últimos días registrados</h3>
-          <div id="admin-stats-history" class="payment-history-list"></div>
+
+          <div class="day-tabs" id="admin-ac-tabs" style="margin: 14px 0;">
+            <button type="button" class="day-tab active" data-ac-tab="resumen">Tabla General</button>
+            <button type="button" class="day-tab" data-ac-tab="pagos">Pagaron / Faltan</button>
+            <button type="button" class="day-tab" data-ac-tab="diaria">Asistencia por Día</button>
+          </div>
+
+          <!-- Subvista 1: Tabla General (Cuota + Asistencia del mes) -->
+          <div id="admin-ac-resumen" class="admin-ac-pane">
+            <div class="search-row">
+              <input id="admin-ac-search" type="search" placeholder="Filtrar alumno por nombre o DNI..." />
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Alumno</th>
+                    <th>DNI</th>
+                    <th>Cuota del mes</th>
+                    <th>Asistencias</th>
+                    <th>Hoy</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-ac-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subvista 2: Pagaron / Faltan pagar -->
+          <div id="admin-ac-pagos" class="admin-ac-pane" style="display: none;">
+            <div class="cuotas-split-grid">
+              <div class="cuotas-col">
+                <h3 class="cuotas-col-title cuotas-col-pending">Faltan pagar</h3>
+                <div id="admin-cuotas-pending-list" class="payment-history-list"></div>
+              </div>
+              <div class="cuotas-col">
+                <h3 class="cuotas-col-title cuotas-col-paid">Pagaron</h3>
+                <div id="admin-cuotas-paid-list" class="payment-history-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subvista 3: Asistencia Diaria -->
+          <div id="admin-ac-diaria" class="admin-ac-pane" style="display: none;">
+            <div class="card-header" style="margin-bottom: 12px;">
+              <div>
+                <h3 style="margin: 0; font-size: 1.05rem;">Asistencia por fecha</h3>
+                <p class="card-sub">Presentes ahora + quienes ya terminaron su turno.</p>
+              </div>
+              <input id="admin-stats-date" type="date" class="month-picker-input" />
+            </div>
+            <div class="admin-stats-summary">
+              <div class="stat-pill">
+                <strong id="admin-stats-total">0</strong>
+                <span>Total del día</span>
+              </div>
+              <div class="stat-pill">
+                <strong id="admin-stats-now">0</strong>
+                <span>Presentes ahora</span>
+              </div>
+              <div class="stat-pill">
+                <strong id="admin-stats-finished">0</strong>
+                <span>Ya terminaron</span>
+              </div>
+            </div>
+            <div id="admin-stats-list" class="payment-history-list" style="margin-top: 14px;"></div>
+            <div class="ahora-divider"></div>
+            <h3 style="font-size: 1rem; margin-bottom: 10px;">Últimos días registrados</h3>
+            <div id="admin-stats-history" class="payment-history-list"></div>
+          </div>
         </div>
 
         <div class="card card-glass" data-admin-panel="profes">
@@ -844,8 +893,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=71"></script>
-  <script src="./js/app.js?v=71"></script>
+  <script src="./js/exercises.js?v=72"></script>
+  <script src="./js/app.js?v=72"></script>
 </body>
 
 </html>

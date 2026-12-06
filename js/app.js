@@ -285,6 +285,9 @@
   let pickExQuery = "";
   let editingExerciseId = null;
   let activeAdminSection = localStorage.getItem(ADMIN_SECTION_KEY) || "alumnos";
+  if (activeAdminSection === "estadisticas") activeAdminSection = "cuotas";
+  let activeAcTab = "resumen";
+  let adminAcSearch = "";
   let selectedCuotasMonth = getCurrentMonthKey();
   let selectedStatsDate = getTodayDateKey();
 
@@ -1350,8 +1353,79 @@
       }
     });
 
-    if (paidCountEl) paidCountEl.textContent = `${paidRows.length} Pagaron`;
-    if (pendingCountEl) pendingCountEl.textContent = `${pendingRows.length} Faltan`;
+    if (paidCountEl) paidCountEl.textContent = String(paidRows.length);
+    if (pendingCountEl) pendingCountEl.textContent = String(pendingRows.length);
+
+    // Calcular asistencias del mes y de hoy (combinando check-ins del alumno y registros del profe)
+    const todayKey = getTodayDateKey();
+    const dailyMap = appSettings.dailyStats && typeof appSettings.dailyStats === "object" ? appSettings.dailyStats : {};
+    const todayProfeSet = new Set(Array.isArray(dailyMap[todayKey]) ? dailyMap[todayKey] : []);
+    let monthAttTotal = 0;
+    let todayAttTotal = 0;
+
+    const acRows = allAlumnos.map((a) => {
+      const r = routinesByStudent[a.username];
+      const history = getStudentPaymentHistory(a.username);
+      const record = history.find((h) => h.month === monthKey);
+      const stuDates = r && Array.isArray(r.attendanceDates) ? r.attendanceDates : [];
+      const profeMonthDays = Object.keys(dailyMap).filter(
+        (d) => d.startsWith(monthKey) && Array.isArray(dailyMap[d]) && dailyMap[d].includes(a.username)
+      );
+      const mergedMonthSet = new Set([
+        ...stuDates.filter((d) => typeof d === "string" && d.startsWith(monthKey)),
+        ...profeMonthDays
+      ]);
+      const monthCount = mergedMonthSet.size;
+      const trainedToday = stuDates.includes(todayKey) || todayProfeSet.has(a.username);
+      monthAttTotal += monthCount;
+      if (trainedToday) todayAttTotal += 1;
+      return {
+        user: a,
+        paid: Boolean(record),
+        paidAt: record ? record.paidAt || "" : "",
+        monthCount,
+        trainedToday,
+        totalHistoryCount: history.length
+      };
+    });
+
+    const monthAttEl = document.getElementById("admin-month-att-count");
+    const todayAttEl = document.getElementById("admin-today-att-count");
+    if (monthAttEl) monthAttEl.textContent = String(monthAttTotal);
+    if (todayAttEl) todayAttEl.textContent = String(todayAttTotal);
+
+    const acTbody = document.getElementById("admin-ac-table-body");
+    if (acTbody) {
+      const filteredAc = acRows.filter((row) => matchesStudentQuery(row.user, adminAcSearch));
+      acTbody.innerHTML = filteredAc.length
+        ? filteredAc
+            .map(
+              (row) => `
+          <tr>
+            <td><strong>${escapeHtml(row.user.fullName || row.user.username)}</strong></td>
+            <td>${escapeHtml(row.user.username)}</td>
+            <td>
+              <label class="paid-check-label" style="padding: 4px 9px; font-size: 0.78rem;">
+                <input type="checkbox" data-toggle-paid-month="${escapeHtml(row.user.username)}" data-month-key="${escapeHtml(monthKey)}" ${row.paid ? "checked" : ""} />
+                <span>${row.paid ? `Pagó${row.paidAt ? ` (${formatShortDate(row.paidAt)})` : ""}` : "Pendiente"}</span>
+              </label>
+            </td>
+            <td><strong>${row.monthCount}</strong> días</td>
+            <td><span class="badge ${row.trainedToday ? "badge-lime" : "badge-cyan"}">${row.trainedToday ? "Sí" : "No"}</span></td>
+          </tr>
+        `
+            )
+            .join("")
+        : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Sin resultados</td></tr>`;
+    }
+
+    document.querySelectorAll("[data-ac-tab]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.acTab === activeAcTab);
+    });
+    ["resumen", "pagos", "diaria"].forEach((k) => {
+      const pane = document.getElementById(`admin-ac-${k}`);
+      if (pane) pane.style.display = activeAcTab === k ? "" : "none";
+    });
 
     paidListEl.innerHTML = paidRows.length
       ? paidRows
@@ -2536,6 +2610,92 @@
         closeUserDrawer();
       }
     });
+  }
+
+  function exportAsistenciaCuotasExcel() {
+    const monthKey = selectedCuotasMonth || getCurrentMonthKey();
+    const todayKey = getTodayDateKey();
+    const dailyMap = appSettings.dailyStats && typeof appSettings.dailyStats === "object" ? appSettings.dailyStats : {};
+    const todayProfeSet = new Set(Array.isArray(dailyMap[todayKey]) ? dailyMap[todayKey] : []);
+    const allAlumnos = users.filter((u) => u.role === "alumno");
+
+    const escCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const header = [
+      "Nombre y Apellido",
+      "DNI",
+      "Objetivo",
+      `Cuota ${formatMonthLabel(monthKey)}`,
+      "Fecha de Pago",
+      "Asistencias en el Mes",
+      "Entrenó Hoy",
+      "Pagos Históricos Totales"
+    ];
+    const lines = [header.map(escCsv).join(";")];
+
+    allAlumnos.forEach((a) => {
+      const r = routinesByStudent[a.username];
+      const history = getStudentPaymentHistory(a.username);
+      const record = history.find((h) => h.month === monthKey);
+      const stuDates = r && Array.isArray(r.attendanceDates) ? r.attendanceDates : [];
+      const profeMonthDays = Object.keys(dailyMap).filter(
+        (d) => d.startsWith(monthKey) && Array.isArray(dailyMap[d]) && dailyMap[d].includes(a.username)
+      );
+      const mergedMonthSet = new Set([
+        ...stuDates.filter((d) => typeof d === "string" && d.startsWith(monthKey)),
+        ...profeMonthDays
+      ]);
+      const trainedToday = stuDates.includes(todayKey) || todayProfeSet.has(a.username);
+
+      lines.push(
+        [
+          a.fullName || a.username,
+          a.username,
+          a.goal || "Personalizado",
+          record ? "Pagada" : "Pendiente",
+          record && record.paidAt ? formatShortDate(record.paidAt) : "",
+          mergedMonthSet.size,
+          trainedToday ? "Sí" : "No",
+          history.length
+        ]
+          .map(escCsv)
+          .join(";")
+      );
+    });
+
+    const csvContent = "\uFEFF" + lines.join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `desafio_gimnasio_asistencia_cuotas_${monthKey}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Planilla Excel (${monthKey}) descargada`);
+  }
+
+  const adminAcTabsEl = document.getElementById("admin-ac-tabs");
+  if (adminAcTabsEl) {
+    adminAcTabsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ac-tab]");
+      if (!btn) return;
+      activeAcTab = btn.dataset.acTab;
+      renderAdminView();
+    });
+  }
+
+  const adminAcSearchEl = document.getElementById("admin-ac-search");
+  if (adminAcSearchEl) {
+    adminAcSearchEl.addEventListener("input", (e) => {
+      adminAcSearch = e.target.value;
+      renderAdminView();
+    });
+  }
+
+  const btnAdminExportExcel = document.getElementById("btn-admin-export-excel");
+  if (btnAdminExportExcel) {
+    btnAdminExportExcel.addEventListener("click", exportAsistenciaCuotasExcel);
   }
 
   const adminStatsDateInput = document.getElementById("admin-stats-date");
