@@ -311,7 +311,11 @@
 
     users = users.filter((u) => !(u.username === username && u.role === role));
     saveUsers();
-    sbDelete(SB_TABLES.users, `username=eq.${encodeURIComponent(username)}`);
+    sbRpc("desafio_gym_delete_user", { p_username: username }).then((okRpc) => {
+      if (okRpc === null) {
+        sbDelete(SB_TABLES.users, `username=eq.${encodeURIComponent(username)}`);
+      }
+    });
 
     if (role === "alumno") {
       delete routinesByStudent[username];
@@ -2108,7 +2112,19 @@
     renderStudentsList();
     clearTimeout(studentMetaSyncTimer);
     studentMetaSyncTimer = setTimeout(() => {
-      sbUpsert(SB_TABLES.users, [userToDb(student)], "username");
+      sbRpc("desafio_gym_upsert_user", {
+        p_username: student.username,
+        p_password: "",
+        p_role: student.role,
+        p_full_name: student.fullName || "",
+        p_dni: student.dni || "",
+        p_phone: student.phone || "",
+        p_goal: student.goal || ""
+      }).then((okRpc) => {
+        if (okRpc === null) {
+          sbUpsert(SB_TABLES.users, [userToDb(student)], "username");
+        }
+      });
     }, 500);
   }
 
@@ -2601,7 +2617,7 @@
     modal.setAttribute("aria-hidden", "false");
   });
 
-  document.getElementById("form-new-profe").addEventListener("submit", (e) => {
+  document.getElementById("form-new-profe").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fullName = document.getElementById("new-profe-fullname").value.trim();
     const dni = document.getElementById("new-profe-dni").value.replace(/\D/g, "");
@@ -2619,14 +2635,25 @@
     const newProfe = { username: dni, password: dni, role: "profe", fullName, dni, phone: "", goal: "" };
     users.push(newProfe);
     saveUsers();
-    sbUpsert(SB_TABLES.users, [userToDb(newProfe)], "username");
+    const okRpc = await sbRpc("desafio_gym_upsert_user", {
+      p_username: newProfe.username,
+      p_password: newProfe.password,
+      p_role: newProfe.role,
+      p_full_name: newProfe.fullName,
+      p_dni: newProfe.dni,
+      p_phone: "",
+      p_goal: ""
+    });
+    if (okRpc === null) {
+      await sbUpsert(SB_TABLES.users, [userToDb(newProfe)], "username");
+    }
     e.target.reset();
     closeModal("modal-new-profe");
     renderAll();
     showToast(`Profesor ${fullName} creado (Usuario/Clave: ${dni})`);
   });
 
-  document.getElementById("form-new-student").addEventListener("submit", (e) => {
+  document.getElementById("form-new-student").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fullName = document.getElementById("new-student-fullname").value.trim();
     const dni = document.getElementById("new-student-dni").value.replace(/\D/g, "");
@@ -2646,7 +2673,18 @@
     const newStudent = { username: dni, password: dni, role: "alumno", fullName, dni, phone, goal };
     users.push(newStudent);
     saveUsers();
-    sbUpsert(SB_TABLES.users, [userToDb(newStudent)], "username");
+    const okRpc = await sbRpc("desafio_gym_upsert_user", {
+      p_username: newStudent.username,
+      p_password: newStudent.password,
+      p_role: newStudent.role,
+      p_full_name: newStudent.fullName,
+      p_dni: newStudent.dni,
+      p_phone: newStudent.phone,
+      p_goal: newStudent.goal
+    });
+    if (okRpc === null) {
+      await sbUpsert(SB_TABLES.users, [userToDb(newStudent)], "username");
+    }
 
     const newRoutine = createDefaultRoutine();
     newRoutine.studentName = fullName;

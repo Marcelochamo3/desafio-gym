@@ -118,3 +118,56 @@ GRANT EXECUTE ON FUNCTION public.desafio_gym_login(TEXT, TEXT, TEXT) TO anon, au
 GRANT EXECUTE ON FUNCTION public.desafio_gym_get_users_public() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.desafio_gym_change_password(TEXT, TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.desafio_gym_reset_password(TEXT, TEXT) TO anon, authenticated;
+
+-- 6. Alta / actualización segura de usuarios (bypassea RLS SELECT=false en upsert)
+CREATE OR REPLACE FUNCTION public.desafio_gym_upsert_user(
+  p_username TEXT,
+  p_password TEXT,
+  p_role TEXT,
+  p_full_name TEXT,
+  p_dni TEXT,
+  p_phone TEXT,
+  p_goal TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.desafio_gym_users (username, password, role, full_name, dni, phone, goal)
+  VALUES (
+    p_username,
+    coalesce(nullif(p_password, ''), p_username),
+    p_role,
+    coalesce(p_full_name, ''),
+    coalesce(p_dni, ''),
+    coalesce(p_phone, ''),
+    coalesce(p_goal, '')
+  )
+  ON CONFLICT (username) DO UPDATE SET
+    full_name = EXCLUDED.full_name,
+    phone = EXCLUDED.phone,
+    goal = EXCLUDED.goal,
+    password = CASE WHEN nullif(p_password, '') IS NOT NULL THEN p_password ELSE public.desafio_gym_users.password END;
+  RETURN TRUE;
+END;
+$$;
+
+-- 7. Eliminación segura de usuario
+CREATE OR REPLACE FUNCTION public.desafio_gym_delete_user(
+  p_username TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  DELETE FROM public.desafio_gym_users WHERE username = p_username;
+  RETURN TRUE;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.desafio_gym_upsert_user(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.desafio_gym_delete_user(TEXT) TO anon, authenticated;
