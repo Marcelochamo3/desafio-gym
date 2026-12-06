@@ -1814,6 +1814,10 @@
     document.querySelectorAll("[data-profe-section]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.profeSection === activeProfeSection);
     });
+    const btnRemoveDay = document.getElementById("btn-remove-day");
+    if (btnRemoveDay) {
+      btnRemoveDay.disabled = !routine || !Array.isArray(routine.days) || routine.days.length <= 1;
+    }
     syncFormInputs();
     renderAdminView();
     renderStudentsList();
@@ -2381,10 +2385,30 @@
       items: []
     });
     activeDayIndex = routine.days.length - 1;
+    localStorage.setItem(ACTIVE_DAY_KEY, String(activeDayIndex));
     saveRoutine();
     renderAll();
     showToast(`Día ${nextNum} de la semana agregado`);
   });
+
+  const btnRemoveDay = document.getElementById("btn-remove-day");
+  if (btnRemoveDay) {
+    btnRemoveDay.addEventListener("click", () => {
+      if (!routine || !Array.isArray(routine.days) || routine.days.length <= 1) {
+        showToast("Debe quedar al menos 1 día en la rutina");
+        return;
+      }
+      const currentDay = routine.days[activeDayIndex];
+      const dayLabel = (currentDay && currentDay.label) || `Día ${activeDayIndex + 1} de la semana`;
+      if (!window.confirm(`¿Seguro que querés eliminar "${dayLabel}"?`)) return;
+      routine.days.splice(activeDayIndex, 1);
+      activeDayIndex = Math.max(0, Math.min(activeDayIndex, routine.days.length - 1));
+      localStorage.setItem(ACTIVE_DAY_KEY, String(activeDayIndex));
+      saveRoutine();
+      renderAll();
+      showToast("Día eliminado de la rutina");
+    });
+  }
 
   const adminSearchInput = document.getElementById("admin-search-student");
   if (adminSearchInput) {
