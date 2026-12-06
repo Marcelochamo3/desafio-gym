@@ -255,6 +255,8 @@
   let adminStudentSearch = "";
   let profeStudentSearch = "";
   let profeAhoraSearch = "";
+  let expandedPresentUsername = "";
+  let expandedPresentDayIdx = 0;
   let profeHasSelectedStudent = Boolean(localStorage.getItem(PROFE_EDITING_KEY));
   let activeProfeSection = localStorage.getItem(PROFE_SECTION_KEY) || "alumnos";
   let pickExMuscle = "Todos";
@@ -1574,6 +1576,7 @@
 
   function renderProfeAhoraView() {
     const activeListEl = document.getElementById("profe-ahora-active-list");
+    const expandedEl = document.getElementById("profe-ahora-expanded");
     const pickerEl = document.getElementById("profe-ahora-picker");
     const countEl = document.getElementById("profe-ahora-count");
     if (!activeListEl || !pickerEl) return;
@@ -1582,34 +1585,74 @@
     const presentSet = new Set(Array.isArray(appSettings.presentStudents) ? appSettings.presentStudents : []);
     const presentUsers = allAlumnos.filter((a) => presentSet.has(a.username));
 
+    if (expandedPresentUsername && !presentSet.has(expandedPresentUsername)) {
+      expandedPresentUsername = "";
+    }
+
     if (countEl) countEl.textContent = `${presentUsers.length} Presentes`;
 
     activeListEl.innerHTML = presentUsers.length
       ? presentUsers
           .map((st) => {
-            const stRoutine = routinesByStudent[st.username];
-            const daysCount = stRoutine ? stRoutine.days.length : 0;
-            const exCount = stRoutine ? stRoutine.days.reduce((a, d) => a + d.items.length, 0) : 0;
+            const isExpanded = st.username === expandedPresentUsername;
             return `
-          <div class="student-card active">
-            <div class="student-card-top">
-              <h4>${escapeHtml(st.fullName || st.username)}</h4>
-              <span class="badge badge-lime">EN EL GYM</span>
-            </div>
-            <div class="student-card-meta">
-              <span>DNI: <strong>${escapeHtml(st.username)}</strong></span>
-              <span>Objetivo: ${escapeHtml(st.goal || "Personalizado")}</span>
-              <span>${daysCount} días · ${exCount} ejercicios</span>
-            </div>
-            <div class="student-card-actions">
-              <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(st.username)}">Ver / Editar rutina</button>
-              <button type="button" class="btn btn-outline btn-sm" data-toggle-present="${escapeHtml(st.username)}">Terminó</button>
-            </div>
-          </div>
+          <button type="button" class="ahora-mini-pill ${isExpanded ? "active" : ""}" data-expand-present="${escapeHtml(st.username)}">
+            <span>${escapeHtml(st.fullName || st.username)}</span>
+            <span>${isExpanded ? "▴" : "▾"}</span>
+          </button>
         `;
           })
           .join("")
       : `<div class="empty-state">Todavía no marcaste alumnos presentes en este turno. Tocá alguno abajo para agregarlo.</div>`;
+
+    if (expandedEl) {
+      const targetUser = presentUsers.find((u) => u.username === expandedPresentUsername);
+      if (!targetUser) {
+        expandedEl.style.display = "none";
+        expandedEl.innerHTML = "";
+      } else {
+        const stRoutine = routinesByStudent[targetUser.username] || createDefaultRoutine();
+        const days = Array.isArray(stRoutine.days) ? stRoutine.days : [];
+        if (expandedPresentDayIdx >= days.length) expandedPresentDayIdx = 0;
+        const currentDay = days[expandedPresentDayIdx];
+        const dayTabsHtml = days
+          .map(
+            (d, idx) =>
+              `<button type="button" class="day-tab ${idx === expandedPresentDayIdx ? "active" : ""}" data-ahora-day-idx="${idx}">Día ${idx + 1} (${d.items.length})</button>`
+          )
+          .join("");
+        const itemsHtml =
+          currentDay && currentDay.items.length
+            ? currentDay.items
+                .map((item, i) => {
+                  const ex = getExerciseById(item.exerciseId);
+                  return `
+                  <div class="ahora-routine-item">
+                    <strong>${i + 1}. ${escapeHtml(ex.name)}</strong>
+                    <span class="payment-history-meta">${escapeHtml(item.sets)}x${escapeHtml(item.reps)} · Desc: ${escapeHtml(item.rest)}</span>
+                  </div>
+                `;
+                })
+                .join("")
+            : `<div class="empty-state">Este día no tiene ejercicios cargados.</div>`;
+
+        expandedEl.style.display = "flex";
+        expandedEl.innerHTML = `
+          <div class="card-header" style="margin-bottom: 0;">
+            <div>
+              <h3 style="margin: 0; font-size: 1.2rem;">${escapeHtml(targetUser.fullName || targetUser.username)}</h3>
+              <p class="card-sub">DNI ${escapeHtml(targetUser.username)} · ${escapeHtml(targetUser.goal || "Personalizado")}</p>
+            </div>
+            <div class="lib-actions">
+              <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(targetUser.username)}">Editar rutina</button>
+              <button type="button" class="btn btn-outline btn-sm" data-toggle-present="${escapeHtml(targetUser.username)}">Terminó</button>
+            </div>
+          </div>
+          <div class="day-tabs">${dayTabsHtml}</div>
+          <div class="ahora-routine-list">${itemsHtml}</div>
+        `;
+      }
+    }
 
     const filteredPicker = allAlumnos.filter((a) => matchesStudentQuery(a, profeAhoraSearch));
     pickerEl.innerHTML = filteredPicker.length
@@ -2027,6 +2070,22 @@
     const togglePresentBtn = e.target.closest("[data-toggle-present]");
     if (togglePresentBtn) {
       togglePresentStudent(togglePresentBtn.dataset.togglePresent);
+      return;
+    }
+
+    const expandPresentBtn = e.target.closest("[data-expand-present]");
+    if (expandPresentBtn) {
+      const uname = expandPresentBtn.dataset.expandPresent;
+      expandedPresentUsername = expandedPresentUsername === uname ? "" : uname;
+      expandedPresentDayIdx = 0;
+      renderProfeAhoraView();
+      return;
+    }
+
+    const ahoraDayBtn = e.target.closest("[data-ahora-day-idx]");
+    if (ahoraDayBtn) {
+      expandedPresentDayIdx = Number(ahoraDayBtn.dataset.ahoraDayIdx) || 0;
+      renderProfeAhoraView();
       return;
     }
 
