@@ -1,16 +1,24 @@
 {
   "name": "Desafío Gimnasio — App de Rutinas",
   "short_name": "Desafío Gym",
-  "description": "Plataforma de rutinas Profe-Alumno con videos explicativos y envío por WhatsApp.",
+  "description": "Plataforma de rutinas Profe-Alumno con videos explicativos, asistencia y cuotas.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#09090B",
   "theme_color": "#09090B",
   "icons": [
     {
-      "src": "./assets/logo-desafio.jpg",
+      "src": "./assets/logo-desafio-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/logo-desafio-512.png",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

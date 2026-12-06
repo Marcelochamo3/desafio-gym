@@ -2842,6 +2842,56 @@
   const btnCloseStudentNotifX = document.getElementById("btn-close-student-notif-x");
   if (btnCloseStudentNotifX) btnCloseStudentNotifX.addEventListener("click", dismissStudentNotifModal);
 
+  // PWA Install & Service Worker
+  let deferredInstallPrompt = null;
+  const btnInstallPwa = document.getElementById("btn-install-pwa");
+  const isStandalonePwa =
+    window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+  if (btnInstallPwa && isStandalonePwa) {
+    btnInstallPwa.style.display = "none";
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (btnInstallPwa && !isStandalonePwa) {
+      btnInstallPwa.style.display = "inline-flex";
+    }
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (btnInstallPwa) btnInstallPwa.style.display = "none";
+    showToast("¡App instalada correctamente!");
+  });
+
+  if (btnInstallPwa) {
+    btnInstallPwa.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === "accepted") {
+          btnInstallPwa.style.display = "none";
+        }
+        return;
+      }
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isIos) {
+        window.alert("Para instalar en iPhone: tocá el botón Compartir (cuadrado con flecha ↑) y elegí 'Agregar a inicio'.");
+      } else {
+        showToast("Tocá el menú (⋮) del navegador y elegí 'Instalar aplicación' o 'Agregar a pantalla principal'.");
+      }
+    });
+  }
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
   // Init
   updateTimerDisplay();
   renderNotifications();
