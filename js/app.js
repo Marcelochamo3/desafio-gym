@@ -1814,6 +1814,10 @@
     document.querySelectorAll("[data-profe-section]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.profeSection === activeProfeSection);
     });
+    const btnAddDay = document.getElementById("btn-add-day");
+    if (btnAddDay) {
+      btnAddDay.disabled = Boolean(routine && Array.isArray(routine.days) && routine.days.length >= 6);
+    }
     const btnRemoveDay = document.getElementById("btn-remove-day");
     if (btnRemoveDay) {
       btnRemoveDay.disabled = !routine || !Array.isArray(routine.days) || routine.days.length <= 1;
@@ -2378,6 +2382,10 @@
   });
 
   document.getElementById("btn-add-day").addEventListener("click", () => {
+    if (routine.days.length >= 6) {
+      showToast("Máximo 6 días por semana");
+      return;
+    }
     const nextNum = routine.days.length + 1;
     routine.days.push({
       id: `day-${nextNum}`,
