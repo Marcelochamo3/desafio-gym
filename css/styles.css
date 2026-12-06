@@ -1911,3 +1911,42 @@ textarea:focus {
 #modal-timer-done .modal-notif-close-btn {
   margin-top: 6px;
 }
+
+.ahora-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 18px 0;
+}
+
+.ahora-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.ahora-pick-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ahora-pick-chip:hover {
+  border-color: var(--cyan);
+}
+
+.ahora-pick-chip.present {
+  background: var(--lime-soft);
+  border-color: rgba(158, 230, 0, 0.55);
+  color: #fff;
+}

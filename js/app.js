@@ -219,14 +219,15 @@
             cuotaAlertEnabled: parsed.cuotaAlertEnabled !== false,
             mpLink: parsed.mpLink || DEFAULT_MP_LINK,
             hiddenExercises: Array.isArray(parsed.hiddenExercises) ? parsed.hiddenExercises : [],
-            activeNotification: parsed.activeNotification || null
+            activeNotification: parsed.activeNotification || null,
+            presentStudents: Array.isArray(parsed.presentStudents) ? parsed.presentStudents : []
           };
         }
       }
     } catch {
       // fallback
     }
-    return { cuotaAlertEnabled: true, mpLink: DEFAULT_MP_LINK, hiddenExercises: [], activeNotification: null };
+    return { cuotaAlertEnabled: true, mpLink: DEFAULT_MP_LINK, hiddenExercises: [], activeNotification: null, presentStudents: [] };
   }
 
   let appSettings = loadAppSettings();
@@ -253,6 +254,7 @@
   let searchQuery = "";
   let adminStudentSearch = "";
   let profeStudentSearch = "";
+  let profeAhoraSearch = "";
   let profeHasSelectedStudent = Boolean(localStorage.getItem(PROFE_EDITING_KEY));
   let activeProfeSection = localStorage.getItem(PROFE_SECTION_KEY) || "alumnos";
   let pickExMuscle = "Todos";
@@ -622,7 +624,8 @@
           cuotaAlertEnabled: r.routine_data.cuotaAlertEnabled !== false,
           mpLink: r.routine_data.mpLink || DEFAULT_MP_LINK,
           hiddenExercises: Array.isArray(r.routine_data.hiddenExercises) ? r.routine_data.hiddenExercises : [],
-          activeNotification: r.routine_data.activeNotification || null
+          activeNotification: r.routine_data.activeNotification || null,
+          presentStudents: Array.isArray(r.routine_data.presentStudents) ? r.routine_data.presentStudents : []
         };
         saveAppSettings();
         allExercises = buildAllExercises();
@@ -1541,8 +1544,92 @@
     }
   }
 
+  function togglePresentStudent(username) {
+    if (!username) return;
+    const list = Array.isArray(appSettings.presentStudents) ? [...appSettings.presentStudents] : [];
+    const idx = list.indexOf(username);
+    if (idx >= 0) {
+      list.splice(idx, 1);
+    } else {
+      list.unshift(username);
+    }
+    appSettings.presentStudents = list;
+    saveAppSettings();
+    sbUpsert(
+      SB_TABLES.routines,
+      [
+        {
+          student_username: SETTINGS_DOC_ID,
+          routine_data: appSettings,
+          updated_at: new Date().toISOString()
+        }
+      ],
+      "student_username"
+    );
+    renderProfeAhoraView();
+    const st = users.find((u) => u.username === username);
+    const stName = st ? st.fullName || st.username : username;
+    showToast(idx >= 0 ? `${stName} salió de Entrenando ahora` : `${stName} marcado como presente ahora`);
+  }
+
+  function renderProfeAhoraView() {
+    const activeListEl = document.getElementById("profe-ahora-active-list");
+    const pickerEl = document.getElementById("profe-ahora-picker");
+    const countEl = document.getElementById("profe-ahora-count");
+    if (!activeListEl || !pickerEl) return;
+
+    const allAlumnos = users.filter((u) => u.role === "alumno");
+    const presentSet = new Set(Array.isArray(appSettings.presentStudents) ? appSettings.presentStudents : []);
+    const presentUsers = allAlumnos.filter((a) => presentSet.has(a.username));
+
+    if (countEl) countEl.textContent = `${presentUsers.length} Presentes`;
+
+    activeListEl.innerHTML = presentUsers.length
+      ? presentUsers
+          .map((st) => {
+            const stRoutine = routinesByStudent[st.username];
+            const daysCount = stRoutine ? stRoutine.days.length : 0;
+            const exCount = stRoutine ? stRoutine.days.reduce((a, d) => a + d.items.length, 0) : 0;
+            return `
+          <div class="student-card active">
+            <div class="student-card-top">
+              <h4>${escapeHtml(st.fullName || st.username)}</h4>
+              <span class="badge badge-lime">EN EL GYM</span>
+            </div>
+            <div class="student-card-meta">
+              <span>DNI: <strong>${escapeHtml(st.username)}</strong></span>
+              <span>Objetivo: ${escapeHtml(st.goal || "Personalizado")}</span>
+              <span>${daysCount} días · ${exCount} ejercicios</span>
+            </div>
+            <div class="student-card-actions">
+              <button type="button" class="btn btn-cyan btn-sm" data-select-student="${escapeHtml(st.username)}">Ver / Editar rutina</button>
+              <button type="button" class="btn btn-outline btn-sm" data-toggle-present="${escapeHtml(st.username)}">Terminó</button>
+            </div>
+          </div>
+        `;
+          })
+          .join("")
+      : `<div class="empty-state">Todavía no marcaste alumnos presentes en este turno. Tocá alguno abajo para agregarlo.</div>`;
+
+    const filteredPicker = allAlumnos.filter((a) => matchesStudentQuery(a, profeAhoraSearch));
+    pickerEl.innerHTML = filteredPicker.length
+      ? filteredPicker
+          .map((a) => {
+            const isPresent = presentSet.has(a.username);
+            return `
+          <button type="button" class="ahora-pick-chip ${isPresent ? "present" : ""}" data-toggle-present="${escapeHtml(a.username)}">
+            <span>${escapeHtml(a.fullName || a.username)}</span>
+            <span class="badge ${isPresent ? "badge-lime" : "badge-cyan"}">${isPresent ? "✓ Presente" : "+ Marcar"}</span>
+          </button>
+        `;
+          })
+          .join("")
+      : `<div class="empty-state">No se encontraron alumnos con ese nombre o DNI.</div>`;
+  }
+
   function renderAll() {
     const profeStudentsPanel = document.getElementById("profe-students-panel");
+    const profeAhoraPanel = document.getElementById("profe-ahora-panel");
     const profeLibraryPanel = document.getElementById("profe-library-panel");
     const profeWorkspace = document.getElementById("profe-student-workspace");
     const profeEditingName = document.getElementById("profe-editing-name");
@@ -1551,11 +1638,16 @@
       profeStudentsPanel.style.display =
         activeProfeSection === "alumnos" && !profeHasSelectedStudent ? "" : "none";
     }
+    if (profeAhoraPanel) {
+      profeAhoraPanel.style.display =
+        activeProfeSection === "ahora" && !profeHasSelectedStudent ? "" : "none";
+    }
     if (profeLibraryPanel) {
       profeLibraryPanel.style.display = activeProfeSection === "biblioteca" ? "" : "none";
     }
     if (profeWorkspace) {
-      profeWorkspace.style.display = activeProfeSection === "alumnos" && profeHasSelectedStudent ? "" : "none";
+      profeWorkspace.style.display =
+        (activeProfeSection === "alumnos" || activeProfeSection === "ahora") && profeHasSelectedStudent ? "" : "none";
     }
     if (profeEditingName) {
       profeEditingName.textContent = `${routine.studentName || selectedStudentUsername || "Alumno"} (DNI ${selectedStudentUsername || "-"})`;
@@ -1567,6 +1659,7 @@
     syncFormInputs();
     renderAdminView();
     renderStudentsList();
+    renderProfeAhoraView();
     renderStats();
     renderLibrary();
     renderPickExList();
@@ -1931,6 +2024,12 @@
   });
 
   document.addEventListener("click", (e) => {
+    const togglePresentBtn = e.target.closest("[data-toggle-present]");
+    if (togglePresentBtn) {
+      togglePresentStudent(togglePresentBtn.dataset.togglePresent);
+      return;
+    }
+
     const deleteUserBtn = e.target.closest("[data-delete-user]");
     if (deleteUserBtn) {
       deleteUserAccount(deleteUserBtn.dataset.deleteUser, deleteUserBtn.dataset.deleteRole);
@@ -2077,6 +2176,14 @@
     profeSearchInput.addEventListener("input", (e) => {
       profeStudentSearch = e.target.value;
       renderStudentsList();
+    });
+  }
+
+  const profeAhoraSearchInput = document.getElementById("profe-ahora-search");
+  if (profeAhoraSearchInput) {
+    profeAhoraSearchInput.addEventListener("input", (e) => {
+      profeAhoraSearch = e.target.value;
+      renderProfeAhoraView();
     });
   }
 

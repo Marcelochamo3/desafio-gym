@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=58" />
+  <link rel="stylesheet" href="./css/styles.css?v=59" />
 </head>
 
 <body>
@@ -116,6 +116,7 @@
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="config">Configuración de Cuota Mensual</button>
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="all">Ver Todo</button>
         <button type="button" class="admin-nav-item active" data-role-menu="profe" data-profe-section="alumnos">Mis Alumnos</button>
+        <button type="button" class="admin-nav-item" data-role-menu="profe" data-profe-section="ahora">Entrenando ahora</button>
         <button type="button" class="admin-nav-item" data-role-menu="profe" data-profe-section="biblioteca">Biblioteca de Ejercicios</button>
         <div id="nav-drawer-divider" class="nav-drawer-divider"></div>
         <button id="btn-open-change-pwd" type="button" class="admin-nav-item">Cambiar clave</button>
@@ -272,6 +273,29 @@
           </div>
           <div id="students-list" class="students-grid">
             <!-- Renderizado dinámico JS -->
+          </div>
+        </div>
+
+        <!-- Entrenando Ahora (Alumnos presentes en el turno actual) -->
+        <div id="profe-ahora-panel" class="card card-glass" style="display: none;">
+          <div class="card-header">
+            <div>
+              <h2>Entrenando ahora</h2>
+              <p class="card-sub">Marcá con quiénes estás trabajando en este momento para abrir su rutina al instante.</p>
+            </div>
+            <span id="profe-ahora-count" class="badge badge-lime">0 Presentes</span>
+          </div>
+
+          <div id="profe-ahora-active-list" class="students-grid"></div>
+
+          <div class="ahora-divider"></div>
+
+          <div>
+            <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Marcar alumnos presentes</h3>
+            <div class="search-row">
+              <input id="profe-ahora-search" type="search" placeholder="Buscar alumno para marcar como presente..." />
+            </div>
+            <div id="profe-ahora-picker" class="ahora-picker-grid"></div>
           </div>
         </div>
 
@@ -752,8 +776,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=58"></script>
-  <script src="./js/app.js?v=58"></script>
+  <script src="./js/exercises.js?v=59"></script>
+  <script src="./js/app.js?v=59"></script>
 </body>
 
 </html>
