@@ -2012,3 +2012,15 @@ textarea:focus {
   border: 1px solid var(--border);
   font-size: 0.86rem;
 }
+
+.admin-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .admin-stats-summary {
+    grid-template-columns: 1fr;
+  }
+}

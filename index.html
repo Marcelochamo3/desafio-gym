@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=60" />
+  <link rel="stylesheet" href="./css/styles.css?v=61" />
 </head>
 
 <body>
@@ -113,6 +113,7 @@
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="profes">Profesores / Entrenadores</button>
         <button type="button" class="admin-nav-item active" data-role-menu="admin" data-admin-section="alumnos">Alumnos</button>
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="cuotas">Cuotas por Mes (Pagaron / Faltan)</button>
+        <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="estadisticas">Estadísticas</button>
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="config">Configuración de Cuota Mensual</button>
         <button type="button" class="admin-nav-item" data-role-menu="admin" data-admin-section="all">Ver Todo</button>
         <button type="button" class="admin-nav-item active" data-role-menu="profe" data-profe-section="alumnos">Mis Alumnos</button>
@@ -168,6 +169,34 @@
               <div id="admin-cuotas-paid-list" class="payment-history-list"></div>
             </div>
           </div>
+        </div>
+
+        <div class="card card-glass" data-admin-panel="estadisticas">
+          <div class="card-header">
+            <div>
+              <h2>Estadísticas de Asistencia Diaria</h2>
+              <p class="card-sub">Total de alumnos que entrenaron cada día (presentes ahora + quienes ya terminaron).</p>
+            </div>
+            <input id="admin-stats-date" type="date" class="month-picker-input" />
+          </div>
+          <div class="admin-stats-summary">
+            <div class="stat-pill">
+              <strong id="admin-stats-total">0</strong>
+              <span>Total del día</span>
+            </div>
+            <div class="stat-pill">
+              <strong id="admin-stats-now">0</strong>
+              <span>Presentes ahora</span>
+            </div>
+            <div class="stat-pill">
+              <strong id="admin-stats-finished">0</strong>
+              <span>Ya terminaron</span>
+            </div>
+          </div>
+          <div id="admin-stats-list" class="payment-history-list" style="margin-top: 14px;"></div>
+          <div class="ahora-divider"></div>
+          <h3 style="font-size: 1rem; margin-bottom: 10px;">Últimos días registrados</h3>
+          <div id="admin-stats-history" class="payment-history-list"></div>
         </div>
 
         <div class="card card-glass" data-admin-panel="profes">
@@ -777,8 +806,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=60"></script>
-  <script src="./js/app.js?v=60"></script>
+  <script src="./js/exercises.js?v=61"></script>
+  <script src="./js/app.js?v=61"></script>
 </body>
 
 </html>

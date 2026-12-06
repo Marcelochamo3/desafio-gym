@@ -220,14 +220,22 @@
             mpLink: parsed.mpLink || DEFAULT_MP_LINK,
             hiddenExercises: Array.isArray(parsed.hiddenExercises) ? parsed.hiddenExercises : [],
             activeNotification: parsed.activeNotification || null,
-            presentStudents: Array.isArray(parsed.presentStudents) ? parsed.presentStudents : []
+            presentStudents: Array.isArray(parsed.presentStudents) ? parsed.presentStudents : [],
+            dailyStats: parsed.dailyStats && typeof parsed.dailyStats === "object" ? parsed.dailyStats : {}
           };
         }
       }
     } catch {
       // fallback
     }
-    return { cuotaAlertEnabled: true, mpLink: DEFAULT_MP_LINK, hiddenExercises: [], activeNotification: null, presentStudents: [] };
+    return {
+      cuotaAlertEnabled: true,
+      mpLink: DEFAULT_MP_LINK,
+      hiddenExercises: [],
+      activeNotification: null,
+      presentStudents: [],
+      dailyStats: {}
+    };
   }
 
   let appSettings = loadAppSettings();
@@ -264,6 +272,7 @@
   let editingExerciseId = null;
   let activeAdminSection = localStorage.getItem(ADMIN_SECTION_KEY) || "alumnos";
   let selectedCuotasMonth = getCurrentMonthKey();
+  let selectedStatsDate = getTodayDateKey();
 
   function saveAppSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
@@ -627,7 +636,9 @@
           mpLink: r.routine_data.mpLink || DEFAULT_MP_LINK,
           hiddenExercises: Array.isArray(r.routine_data.hiddenExercises) ? r.routine_data.hiddenExercises : [],
           activeNotification: r.routine_data.activeNotification || null,
-          presentStudents: Array.isArray(r.routine_data.presentStudents) ? r.routine_data.presentStudents : []
+          presentStudents: Array.isArray(r.routine_data.presentStudents) ? r.routine_data.presentStudents : [],
+          dailyStats:
+            r.routine_data.dailyStats && typeof r.routine_data.dailyStats === "object" ? r.routine_data.dailyStats : {}
         };
         saveAppSettings();
         allExercises = buildAllExercises();
@@ -1356,6 +1367,73 @@
       : `<div class="empty-state">¡Todos los alumnos pagaron ${escapeHtml(formatMonthLabel(monthKey))}!</div>`;
   }
 
+  function renderAdminStatsReport(allAlumnos) {
+    const dateInput = document.getElementById("admin-stats-date");
+    const totalEl = document.getElementById("admin-stats-total");
+    const nowEl = document.getElementById("admin-stats-now");
+    const finishedEl = document.getElementById("admin-stats-finished");
+    const listEl = document.getElementById("admin-stats-list");
+    const historyEl = document.getElementById("admin-stats-history");
+    if (!totalEl || !listEl || !historyEl) return;
+
+    const dateKey = selectedStatsDate || getTodayDateKey();
+    if (dateInput && dateInput.value !== dateKey) {
+      dateInput.value = dateKey;
+    }
+
+    const dailyMap = appSettings.dailyStats && typeof appSettings.dailyStats === "object" ? appSettings.dailyStats : {};
+    const dayUsers = Array.isArray(dailyMap[dateKey]) ? dailyMap[dateKey] : [];
+    const presentSet = new Set(Array.isArray(appSettings.presentStudents) ? appSettings.presentStudents : []);
+    const isToday = dateKey === getTodayDateKey();
+
+    let nowCount = 0;
+    let finishedCount = 0;
+    const rowsHtml = dayUsers
+      .map((uname) => {
+        const userObj = allAlumnos.find((a) => a.username === uname);
+        const displayName = userObj ? userObj.fullName || uname : uname;
+        const isNow = isToday && presentSet.has(uname);
+        if (isNow) nowCount += 1;
+        else finishedCount += 1;
+        return `
+          <div class="payment-history-row">
+            <div>
+              <strong>${escapeHtml(displayName)}</strong>
+              <span class="payment-history-meta"> · DNI ${escapeHtml(uname)}</span>
+            </div>
+            <span class="badge ${isNow ? "badge-lime" : "badge-cyan"}">${isNow ? "En el gym ahora" : "Terminó"}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    totalEl.textContent = String(dayUsers.length);
+    if (nowEl) nowEl.textContent = String(nowCount);
+    if (finishedEl) finishedEl.textContent = String(finishedCount);
+
+    listEl.innerHTML = dayUsers.length
+      ? rowsHtml
+      : `<div class="empty-state">No hubo alumnos marcados como presentes el ${escapeHtml(dateKey.split("-").reverse().join("/"))}.</div>`;
+
+    const recentDates = Object.keys(dailyMap)
+      .filter((d) => Array.isArray(dailyMap[d]) && dailyMap[d].length > 0)
+      .sort((a, b) => b.localeCompare(a))
+      .slice(0, 14);
+
+    historyEl.innerHTML = recentDates.length
+      ? recentDates
+          .map(
+            (d) => `
+          <div class="payment-history-row">
+            <strong>${escapeHtml(d.split("-").reverse().join("/"))}</strong>
+            <span class="badge badge-lime">${dailyMap[d].length} alumnos</span>
+          </div>
+        `
+          )
+          .join("")
+      : `<div class="empty-state">Todavía no hay días registrados en estadísticas.</div>`;
+  }
+
   function renderAdminView() {
     if (!adminProfesList || !adminStudentsList) return;
     applyAdminSectionVisibility();
@@ -1363,6 +1441,7 @@
     const allAlumnos = users.filter((u) => u.role === "alumno");
     const alumnos = allAlumnos.filter((u) => matchesStudentQuery(u, adminStudentSearch));
     renderAdminCuotasReport(allAlumnos);
+    renderAdminStatsReport(allAlumnos);
 
     const toggleEl = document.getElementById("toggle-admin-cuota-alert");
     const toggleLabelEl = document.getElementById("toggle-admin-cuota-label");
@@ -1556,6 +1635,17 @@
       list.unshift(username);
     }
     appSettings.presentStudents = list;
+
+    const todayKey = getTodayDateKey();
+    if (!appSettings.dailyStats || typeof appSettings.dailyStats !== "object") {
+      appSettings.dailyStats = {};
+    }
+    const dayList = Array.isArray(appSettings.dailyStats[todayKey]) ? [...appSettings.dailyStats[todayKey]] : [];
+    if (!dayList.includes(username)) {
+      dayList.push(username);
+      appSettings.dailyStats[todayKey] = dayList;
+    }
+
     saveAppSettings();
     sbUpsert(
       SB_TABLES.routines,
@@ -2336,6 +2426,14 @@
       if (e.target.closest("#btn-open-change-pwd") || e.target.closest("#btn-logout")) {
         closeUserDrawer();
       }
+    });
+  }
+
+  const adminStatsDateInput = document.getElementById("admin-stats-date");
+  if (adminStatsDateInput) {
+    adminStatsDateInput.addEventListener("change", (e) => {
+      selectedStatsDate = e.target.value || getTodayDateKey();
+      renderAdminView();
     });
   }
 
