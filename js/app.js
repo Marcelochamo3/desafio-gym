@@ -3106,7 +3106,26 @@
     }
   });
 
-  // Init
+  // Init & Splash Screen
+  const splashEl = document.getElementById("splash-screen");
+  const splashFillEl = document.getElementById("splash-progress-fill");
+  let splashClosed = false;
+
+  function hideSplashScreen() {
+    if (splashClosed) return;
+    splashClosed = true;
+    if (splashFillEl) splashFillEl.style.width = "100%";
+    setTimeout(() => {
+      if (splashEl) splashEl.classList.add("is-hidden");
+    }, 220);
+  }
+
+  if (splashFillEl) {
+    requestAnimationFrame(() => {
+      splashFillEl.style.width = "65%";
+    });
+  }
+
   updateTimerDisplay();
   renderNotifications();
   if (session) {
@@ -3116,7 +3135,8 @@
   } else {
     showAuthScreen();
   }
-  syncAllFromSupabase();
+  syncAllFromSupabase().finally(hideSplashScreen);
+  setTimeout(hideSplashScreen, 1300);
   setInterval(() => {
     syncRoutinesFromSupabase().then((ok) => {
       if (ok) {

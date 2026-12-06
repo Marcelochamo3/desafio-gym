@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=70" />
+  <link rel="stylesheet" href="./css/styles.css?v=71" />
   <script>
     if (
       new URLSearchParams(window.location.search).get("instalar") === "1" &&
@@ -26,6 +26,19 @@
 </head>
 
 <body>
+  <!-- ==================== PANTALLA DE CARGA (SPLASH) ==================== -->
+  <div id="splash-screen" class="splash-screen" aria-label="Cargando Desafío Gimnasio">
+    <div class="splash-center">
+      <img src="./assets/logo-desafio.jpg" alt="Desafío Gimnasio" class="splash-logo" />
+    </div>
+    <div class="splash-bottom">
+      <div class="splash-track">
+        <div id="splash-progress-fill" class="splash-fill"></div>
+      </div>
+      <span class="splash-label">Cargando...</span>
+    </div>
+  </div>
+
   <!-- ==================== PANTALLA DE INICIO / LOGIN / REGISTRO ==================== -->
   <section id="auth-screen" class="auth-screen active" aria-label="Acceso a Desafío Gimnasio">
     <div class="auth-card">
@@ -831,8 +844,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=70"></script>
-  <script src="./js/app.js?v=70"></script>
+  <script src="./js/exercises.js?v=71"></script>
+  <script src="./js/app.js?v=71"></script>
 </body>
 
 </html>
