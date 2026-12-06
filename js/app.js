@@ -822,25 +822,101 @@
     authPassword.value = "";
   }
 
+  const GOAL_METRICS_CONFIG = {
+    "Descenso de Peso & Cardio": {
+      initLabel: "Peso inicial (kg)",
+      currLabel: "Peso actual (kg)",
+      targLabel: "Peso objetivo (kg, opcional)",
+      initPh: "Ej: 85",
+      currPh: "Ej: 81",
+      targPh: "Ej: 75",
+      pillInit: "Inicial",
+      unit: " kg",
+      diffUnit: " kg"
+    },
+    "Hipertrofia & Masa Muscular": {
+      initLabel: "Peso / medida inicial (kg)",
+      currLabel: "Peso / medida actual (kg)",
+      targLabel: "Meta (kg, opcional)",
+      initPh: "Ej: 68",
+      currPh: "Ej: 71.5",
+      targPh: "Ej: 74",
+      pillInit: "Inicial",
+      unit: " kg",
+      diffUnit: " kg"
+    },
+    "Fuerza & Potencia": {
+      initLabel: "Carga inicial (kg)",
+      currLabel: "Carga actual (kg)",
+      targLabel: "Carga objetivo (kg, opcional)",
+      initPh: "Ej: 60",
+      currPh: "Ej: 80",
+      targPh: "Ej: 90",
+      pillInit: "Carga inicial",
+      unit: " kg",
+      diffUnit: " kg"
+    },
+    "Acondicionamiento Funcional": {
+      initLabel: "Marca inicial (rondas/min)",
+      currLabel: "Marca actual (rondas/min)",
+      targLabel: "Meta (rondas/min, opcional)",
+      initPh: "Ej: 10",
+      currPh: "Ej: 15",
+      targPh: "Ej: 20",
+      pillInit: "Inicial",
+      unit: " rondas",
+      diffUnit: " rondas"
+    },
+    "Iniciación / Técnica Básica": {
+      initLabel: "Nivel inicial (1 al 10)",
+      currLabel: "Nivel actual (1 al 10)",
+      targLabel: "Meta (1 al 10, opcional)",
+      initPh: "Ej: 3",
+      currPh: "Ej: 7",
+      targPh: "Ej: 10",
+      pillInit: "Nivel inicial",
+      unit: "/10",
+      diffUnit: " pts"
+    }
+  };
+
+  function getGoalMetricsConfig(goal) {
+    return GOAL_METRICS_CONFIG[goal] || GOAL_METRICS_CONFIG["Hipertrofia & Masa Muscular"];
+  }
+
+  function updateEvolutionLabelsForGoal(goal) {
+    const cfg = getGoalMetricsConfig(goal);
+    const lInit = document.getElementById("label-initial-weight");
+    const lCurr = document.getElementById("label-current-weight");
+    const lTarg = document.getElementById("label-target-weight");
+    if (lInit) lInit.textContent = cfg.initLabel;
+    if (lCurr) lCurr.textContent = cfg.currLabel;
+    if (lTarg) lTarg.textContent = cfg.targLabel;
+    if (inputInitialWeight) inputInitialWeight.placeholder = cfg.initPh;
+    if (inputCurrentWeight) inputCurrentWeight.placeholder = cfg.currPh;
+    if (inputTargetWeight) inputTargetWeight.placeholder = cfg.targPh;
+  }
+
   function buildWeightPillsHtml(r) {
     if (!r) return "";
+    const cfg = getGoalMetricsConfig(r.goal);
     const initW = r.initialWeight !== undefined && r.initialWeight !== "" ? Number(r.initialWeight) : null;
     const currW = r.currentWeight !== undefined && r.currentWeight !== "" ? Number(r.currentWeight) : null;
     const targW = r.targetWeight !== undefined && r.targetWeight !== "" ? Number(r.targetWeight) : null;
     const parts = [];
     if (initW !== null && !Number.isNaN(initW)) {
-      parts.push(`<span class="weight-pill">Inicial: <strong>${initW} kg</strong></span>`);
+      parts.push(`<span class="weight-pill">${cfg.pillInit}: <strong>${initW}${cfg.unit}</strong></span>`);
     }
     if (currW !== null && !Number.isNaN(currW)) {
-      parts.push(`<span class="weight-pill">Actual: <strong>${currW} kg</strong></span>`);
+      parts.push(`<span class="weight-pill">Actual: <strong>${currW}${cfg.unit}</strong></span>`);
     }
     if (initW !== null && currW !== null && !Number.isNaN(initW) && !Number.isNaN(currW)) {
       const diff = Math.round((currW - initW) * 10) / 10;
       const sign = diff > 0 ? "+" : "";
-      parts.push(`<span class="weight-pill weight-diff-pill">Avance: ${sign}${diff} kg</span>`);
+      parts.push(`<span class="weight-pill weight-diff-pill">Avance: ${sign}${diff}${cfg.diffUnit}</span>`);
     }
     if (targW !== null && !Number.isNaN(targW)) {
-      parts.push(`<span class="weight-pill">Meta: <strong>${targW} kg</strong></span>`);
+      parts.push(`<span class="weight-pill">Meta: <strong>${targW}${cfg.unit}</strong></span>`);
     }
     if (r.weightUpdatedAt && parts.length > 0) {
       parts.push(`<span class="weight-pill">Control: ${escapeHtml(formatShortDate(r.weightUpdatedAt))}</span>`);
@@ -852,7 +928,10 @@
     inputStudentName.value = routine.studentName || "";
     inputStudentPhone.value = routine.studentPhone || "";
     inputGoal.value = routine.goal || "Hipertrofia & Masa Muscular";
-    inputCoachName.value = routine.coachName || "";
+    if (inputCoachName) inputCoachName.value = routine.coachName || "";
+    const toggleEvo = document.getElementById("toggle-show-evolution");
+    if (toggleEvo) toggleEvo.checked = routine.showEvolution !== false;
+    updateEvolutionLabelsForGoal(inputGoal.value);
     if (inputInitialWeight) inputInitialWeight.value = routine.initialWeight ?? "";
     if (inputCurrentWeight) inputCurrentWeight.value = routine.currentWeight ?? "";
     if (inputTargetWeight) inputTargetWeight.value = routine.targetWeight ?? "";
@@ -1046,7 +1125,8 @@
       `Objetivo: ${routine.goal} · Profe: ${routine.coachName || "Staff Desafío"}`;
     const studentWeightRow = document.getElementById("student-weight-row");
     if (studentWeightRow) {
-      const weightHtml = buildWeightPillsHtml(routine);
+      const canShowEvo = routine.showEvolution !== false;
+      const weightHtml = canShowEvo ? buildWeightPillsHtml(routine) : "";
       studentWeightRow.innerHTML = weightHtml;
       studentWeightRow.style.display = weightHtml ? "flex" : "none";
     }
@@ -1768,13 +1848,31 @@
   });
   inputGoal.addEventListener("change", (e) => {
     routine.goal = e.target.value;
+    updateEvolutionLabelsForGoal(routine.goal);
     saveRoutine();
     syncSelectedStudentUserMeta();
+    const profeSummary = document.getElementById("profe-weight-summary");
+    if (profeSummary) {
+      const html = buildWeightPillsHtml(routine);
+      profeSummary.innerHTML = html;
+      profeSummary.style.display = html ? "flex" : "none";
+    }
   });
-  inputCoachName.addEventListener("input", (e) => {
-    routine.coachName = e.target.value;
-    saveRoutine();
-  });
+  if (inputCoachName) {
+    inputCoachName.addEventListener("input", (e) => {
+      routine.coachName = e.target.value;
+      saveRoutine();
+    });
+  }
+  const toggleShowEvolution = document.getElementById("toggle-show-evolution");
+  if (toggleShowEvolution) {
+    toggleShowEvolution.addEventListener("change", (e) => {
+      routine.showEvolution = e.target.checked;
+      saveRoutine();
+      renderStudentView();
+      showToast(routine.showEvolution ? "El alumno ahora ve su evolución" : "Evolución oculta para el alumno");
+    });
+  }
 
   function handleWeightInputChange() {
     if (inputInitialWeight) routine.initialWeight = inputInitialWeight.value.trim();

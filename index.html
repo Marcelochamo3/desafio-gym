@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=57" />
+  <link rel="stylesheet" href="./css/styles.css?v=58" />
 </head>
 
 <body>
@@ -344,19 +344,22 @@
               </select>
             </div>
             <div class="field">
-              <label for="input-coach-name">Profesor a cargo</label>
-              <input id="input-coach-name" type="text" placeholder="Ej: Profe Martín" value="Staff Desafío" />
+              <label>Evolución en vista del alumno</label>
+              <label class="admin-switch-wrap">
+                <input id="toggle-show-evolution" type="checkbox" checked />
+                <span>Mostrar evolución al alumno</span>
+              </label>
             </div>
             <div class="field">
-              <label for="input-initial-weight">Peso inicial (kg)</label>
+              <label id="label-initial-weight" for="input-initial-weight">Peso inicial (kg)</label>
               <input id="input-initial-weight" type="number" step="0.1" min="0" enterkeyhint="done" placeholder="Ej: 82" />
             </div>
             <div class="field">
-              <label for="input-current-weight">Peso actual (kg)</label>
+              <label id="label-current-weight" for="input-current-weight">Peso actual (kg)</label>
               <input id="input-current-weight" type="number" step="0.1" min="0" enterkeyhint="done" placeholder="Ej: 78.5" />
             </div>
             <div class="field">
-              <label for="input-target-weight">Peso objetivo (kg, opcional)</label>
+              <label id="label-target-weight" for="input-target-weight">Peso objetivo (kg, opcional)</label>
               <input id="input-target-weight" type="number" step="0.1" min="0" enterkeyhint="done" placeholder="Ej: 75" />
             </div>
           </div>
@@ -749,8 +752,8 @@
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=57"></script>
-  <script src="./js/app.js?v=57"></script>
+  <script src="./js/exercises.js?v=58"></script>
+  <script src="./js/app.js?v=58"></script>
 </body>
 
 </html>
