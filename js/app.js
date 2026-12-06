@@ -85,6 +85,20 @@
     }
   }
 
+  async function sbRpc(fnName, params) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+        method: "POST",
+        headers: sbHeaders(),
+        body: JSON.stringify(params || {})
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
+
   function userToDb(u) {
     return {
       username: u.username,
@@ -332,7 +346,11 @@
 
     target.password = defaultDni;
     saveUsers();
-    sbPatch(SB_TABLES.users, `username=eq.${encodeURIComponent(target.username)}`, { password: defaultDni });
+    sbRpc("desafio_gym_reset_password", { p_username: target.username, p_default_dni: defaultDni }).then((okRpc) => {
+      if (okRpc === null) {
+        sbPatch(SB_TABLES.users, `username=eq.${encodeURIComponent(target.username)}`, { password: defaultDni });
+      }
+    });
     renderAll();
     showToast(`Clave de ${target.fullName || target.username} reseteada a su DNI`);
   }
@@ -607,7 +625,10 @@
   }
 
   async function syncUsersFromSupabase() {
-    const rows = await sbGet(SB_TABLES.users, "?select=*");
+    let rows = await sbRpc("desafio_gym_get_users_public", {});
+    if (!Array.isArray(rows)) {
+      rows = await sbGet(SB_TABLES.users, "?select=*");
+    }
     if (!Array.isArray(rows)) return false;
     if (rows.length === 0) {
       await sbUpsert(SB_TABLES.users, users.map(userToDb), "username");
@@ -1469,7 +1490,7 @@
             </div>
             <div class="student-card-meta">
               <span>DNI / Usuario: <strong>${escapeHtml(p.username)}</strong></span>
-              <span>Clave actual: <strong>${escapeHtml(p.password)}</strong></span>
+              <span>Clave: <strong>${p.password ? escapeHtml(p.password) : "Protegida (reseteable al DNI)"}</strong></span>
             </div>
             <div class="student-card-actions">
               <button type="button" class="btn btn-outline btn-sm" data-reset-pwd="${escapeHtml(p.username)}" data-reset-role="profe">Resetear clave</button>
@@ -1511,7 +1532,7 @@
             </div>
             <div class="student-card-meta">
               <span>DNI / Usuario: <strong>${escapeHtml(a.username)}</strong></span>
-              <span>Clave actual: <strong>${escapeHtml(a.password)}</strong></span>
+              <span>Clave: <strong>${a.password ? escapeHtml(a.password) : "Protegida (reseteable al DNI)"}</strong></span>
               <span>Objetivo: ${escapeHtml(a.goal || "Personalizado")}</span>
               <span>Cuota ${escapeHtml(currentMonthLabel)}: <strong>${paid ? `Pagada${paidDateStr}` : "Pendiente"}</strong></span>
             </div>
@@ -1983,20 +2004,31 @@
       return;
     }
 
-    let found = users.find(
-      (u) => u.username.toLowerCase() === username && u.password === password && u.role === selectedAuthRole
-    );
-    if (!found) {
-      await syncUsersFromSupabase();
+    let found = null;
+    const rpcRes = await sbRpc("desafio_gym_login", {
+      p_username: username,
+      p_password: password,
+      p_role: selectedAuthRole
+    });
+    if (Array.isArray(rpcRes)) {
+      found = rpcRes.length > 0 ? dbToUser(rpcRes[0]) : null;
+    } else {
       found = users.find(
         (u) => u.username.toLowerCase() === username && u.password === password && u.role === selectedAuthRole
       );
+      if (!found) {
+        await syncUsersFromSupabase();
+        found = users.find(
+          (u) => u.username.toLowerCase() === username && u.password === password && u.role === selectedAuthRole
+        );
+      }
     }
     if (!found) {
       authError.textContent = "Usuario/DNI, contraseña o perfil incorrecto.";
       return;
     }
     saveSession(found);
+    await syncUsersFromSupabase();
     await syncRoutinesFromSupabase();
     enterAppWithSession(found);
     showToast(`Sesión iniciada como ${found.fullName}`);
@@ -2010,7 +2042,7 @@
     modal.setAttribute("aria-hidden", "false");
   });
 
-  document.getElementById("form-change-pwd").addEventListener("submit", (e) => {
+  document.getElementById("form-change-pwd").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!session) return;
     const currentPwd = document.getElementById("pwd-current").value;
@@ -2018,11 +2050,6 @@
     const confirmPwd = document.getElementById("pwd-confirm").value;
     const errEl = document.getElementById("change-pwd-error");
 
-    const userObj = users.find((u) => u.username === session.username && u.role === session.role);
-    if (!userObj || userObj.password !== currentPwd) {
-      errEl.textContent = "La contraseña actual no coincide.";
-      return;
-    }
     if (newPwd.length < 4) {
       errEl.textContent = "La nueva contraseña debe tener al menos 4 caracteres.";
       return;
@@ -2032,9 +2059,29 @@
       return;
     }
 
-    userObj.password = newPwd;
-    saveUsers();
-    sbPatch(SB_TABLES.users, `username=eq.${encodeURIComponent(userObj.username)}`, { password: newPwd });
+    const rpcChanged = await sbRpc("desafio_gym_change_password", {
+      p_username: session.username,
+      p_old_password: currentPwd,
+      p_new_password: newPwd
+    });
+
+    if (rpcChanged === false) {
+      errEl.textContent = "La contraseña actual no coincide.";
+      return;
+    }
+
+    const userObj = users.find((u) => u.username === session.username && u.role === session.role);
+    if (rpcChanged === null) {
+      if (!userObj || userObj.password !== currentPwd) {
+        errEl.textContent = "La contraseña actual no coincide.";
+        return;
+      }
+      sbPatch(SB_TABLES.users, `username=eq.${encodeURIComponent(userObj.username)}`, { password: newPwd });
+    }
+    if (userObj) {
+      userObj.password = newPwd;
+      saveUsers();
+    }
     closeModal("modal-change-pwd");
     renderAll();
     showToast("¡Contraseña actualizada correctamente!");
@@ -2890,6 +2937,36 @@
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     });
+  }
+
+  const btnAdminCopyInstall = document.getElementById("btn-admin-copy-install-link");
+  if (btnAdminCopyInstall) {
+    btnAdminCopyInstall.addEventListener("click", async () => {
+      const base = window.location.href.split("#")[0].split("?")[0];
+      const installUrl = `${base}?instalar=1`;
+      try {
+        await navigator.clipboard.writeText(installUrl);
+        showToast("Link de instalación copiado");
+      } catch {
+        window.prompt("Copiá este link de instalación:", installUrl);
+      }
+    });
+  }
+
+  const btnPromoInstallNow = document.getElementById("btn-promo-install-now");
+  if (btnPromoInstallNow) {
+    btnPromoInstallNow.addEventListener("click", () => {
+      closeModal("modal-install-promo");
+      if (btnInstallPwa) btnInstallPwa.click();
+    });
+  }
+
+  if (!isStandalonePwa && new URLSearchParams(window.location.search).get("instalar") === "1") {
+    const promoModal = document.getElementById("modal-install-promo");
+    if (promoModal) {
+      promoModal.classList.add("open");
+      promoModal.setAttribute("aria-hidden", "false");
+    }
   }
 
   // Init

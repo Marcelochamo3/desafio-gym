@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=62" />
+  <link rel="stylesheet" href="./css/styles.css?v=63" />
 </head>
 
 <body>
@@ -232,6 +232,10 @@
             <div>
               <button id="btn-save-mp-link" type="button" class="btn btn-cyan btn-sm">Guardar link Mercado Pago</button>
             </div>
+          </div>
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+            <span class="card-sub" style="margin: 0;">Compartí el link de instalación llamativo con tus alumnos.</span>
+            <button id="btn-admin-copy-install-link" type="button" class="btn btn-lime btn-sm">Copiar link de instalación</button>
           </div>
         </div>
 
@@ -806,11 +810,29 @@
     </div>
   </div>
 
+  <!-- Modal Instalador Llamativo (?instalar=1) -->
+  <div id="modal-install-promo" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card modal-notif-card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-lime">APP OFICIAL</span>
+          <h3 class="modal-notif-title">Desafío Gimnasio</h3>
+        </div>
+        <button class="modal-close" type="button" data-close="modal-install-promo" aria-label="Cerrar">&times;</button>
+      </div>
+      <p class="modal-notif-msg" style="font-size: 1.15rem;">Tu rutina personalizada, videos explicativos, cronómetro de descanso y asistencia del mes directo en tu celular.</p>
+      <div class="modal-notif-bottom">
+        <img src="./assets/logo-desafio.jpg" alt="Desafío Gimnasio" class="modal-notif-logo" />
+        <button id="btn-promo-install-now" type="button" class="btn btn-lime modal-notif-close-btn">Instalar App Ahora</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast notification -->
   <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/exercises.js?v=62"></script>
-  <script src="./js/app.js?v=62"></script>
+  <script src="./js/exercises.js?v=63"></script>
+  <script src="./js/app.js?v=63"></script>
 </body>
 
 </html>
