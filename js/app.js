@@ -2956,7 +2956,6 @@
   const btnPromoInstallNow = document.getElementById("btn-promo-install-now");
   if (btnPromoInstallNow) {
     btnPromoInstallNow.addEventListener("click", () => {
-      closeModal("modal-install-promo");
       if (btnInstallPwa) btnInstallPwa.click();
     });
   }
