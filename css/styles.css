@@ -82,9 +82,53 @@ a {
   display: none;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 14px;
-  padding: 16px;
+  padding: 24px 16px;
+}
+
+.auth-card {
+  width: min(500px, 100%);
+  margin: auto 0;
+  background: rgba(18, 18, 23, 0.94);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 28px 24px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+@media (min-width: 820px) {
+  .auth-card {
+    width: min(880px, 94vw);
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 32px;
+    row-gap: 18px;
+    padding: 32px 30px;
+  }
+
+  .auth-brand {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .auth-ig-footer {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  #auth-step-role,
+  #auth-step-form {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
 
 .auth-outside-footer {
@@ -96,18 +140,6 @@ a {
 
 .auth-screen.active {
   display: flex;
-}
-
-.auth-card {
-  width: min(500px, 100%);
-  background: rgba(18, 18, 23, 0.94);
-  border: 1px solid var(--border-strong);
-  border-radius: 22px;
-  padding: 28px 24px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
 }
 
 .auth-brand {
@@ -1278,8 +1310,8 @@ textarea:focus {
 
 .students-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
 }
 
 .student-card {
@@ -1287,6 +1319,8 @@ textarea:focus {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 14px;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1326,8 +1360,10 @@ textarea:focus {
 
 .student-card-actions {
   display: flex;
-  gap: 6px;
-  margin-top: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 .role-choice-admin:hover {
