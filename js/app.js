@@ -2408,7 +2408,8 @@
       }
       const currentDay = routine.days[activeDayIndex];
       const dayLabel = (currentDay && currentDay.label) || `Día ${activeDayIndex + 1} de la semana`;
-      if (!window.confirm(`¿Seguro que querés eliminar "${dayLabel}"?`)) return;
+      const hasExercises = Boolean(currentDay && Array.isArray(currentDay.items) && currentDay.items.length > 0);
+      if (hasExercises && !window.confirm(`¿Seguro que querés eliminar "${dayLabel}"?`)) return;
       routine.days.splice(activeDayIndex, 1);
       activeDayIndex = Math.max(0, Math.min(activeDayIndex, routine.days.length - 1));
       localStorage.setItem(ACTIVE_DAY_KEY, String(activeDayIndex));
