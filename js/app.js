@@ -1290,7 +1290,7 @@
         const daysCount = stRoutine ? stRoutine.days.length : 0;
         const paid = isStudentPaidCurrentMonth(st.username);
         return `
-          <div class="student-card ${isActive ? "active" : ""}" data-select-student="${escapeHtml(st.username)}">
+          <div class="student-card ${isActive ? "active" : ""}" data-highlight-student="${escapeHtml(st.username)}">
             <div class="student-card-top">
               <h4>${escapeHtml(st.fullName || st.username)}</h4>
               <span class="badge ${isActive ? "badge-lime" : "badge-cyan"}">${isActive ? "ACTIVO" : `@${escapeHtml(st.username)}`}</span>
@@ -1983,7 +1983,10 @@
 
   // Event Listeners (Auth)
   document.querySelectorAll("[data-choose-role]").forEach((btn) => {
-    btn.addEventListener("click", () => openAuthForm(btn.dataset.chooseRole));
+    btn.addEventListener("click", () => {
+      pushAppHistoryState();
+      openAuthForm(btn.dataset.chooseRole);
+    });
   });
 
   document.getElementById("btn-auth-back").addEventListener("click", () => {
@@ -2319,6 +2322,7 @@
 
     const selectStudentBtn = e.target.closest("[data-select-student]");
     if (selectStudentBtn) {
+      pushAppHistoryState();
       profeHasSelectedStudent = true;
       localStorage.setItem(PROFE_EDITING_KEY, selectStudentBtn.dataset.selectStudent);
       selectStudentForBuilder(selectStudentBtn.dataset.selectStudent);
@@ -2326,6 +2330,13 @@
       const ws = document.getElementById("profe-student-workspace");
       if (ws) ws.scrollIntoView({ behavior: "smooth", block: "start" });
       showToast(`Editando rutina y datos de ${routine.studentName}`);
+      return;
+    }
+
+    const highlightStudentCard = e.target.closest("[data-highlight-student]");
+    if (highlightStudentCard && !e.target.closest("button, a, input, label")) {
+      selectedStudentUsername = highlightStudentCard.dataset.highlightStudent;
+      renderStudentsList();
       return;
     }
 
@@ -2454,6 +2465,7 @@
     userDrawer.addEventListener("click", (e) => {
       const adminItem = e.target.closest("[data-admin-section]");
       if (adminItem) {
+        if (adminItem.dataset.adminSection !== activeAdminSection) pushAppHistoryState();
         activeAdminSection = adminItem.dataset.adminSection;
         localStorage.setItem(ADMIN_SECTION_KEY, activeAdminSection);
         closeUserDrawer();
@@ -2462,6 +2474,7 @@
       }
       const profeItem = e.target.closest("[data-profe-section]");
       if (profeItem) {
+        if (profeItem.dataset.profeSection !== activeProfeSection) pushAppHistoryState();
         activeProfeSection = profeItem.dataset.profeSection;
         localStorage.setItem(PROFE_SECTION_KEY, activeProfeSection);
         profeHasSelectedStudent = false;
@@ -2967,6 +2980,60 @@
       promoModal.setAttribute("aria-hidden", "false");
     }
   }
+
+  function pushAppHistoryState() {
+    try {
+      history.pushState({ appNav: true }, "");
+    } catch {
+      // ignore
+    }
+  }
+
+  // Inicializar un estado base para que el botón Atrás del celular navegue dentro de la app
+  try {
+    if (!history.state || !history.state.appBase) {
+      history.replaceState({ appBase: true }, "");
+    }
+  } catch {
+    // ignore
+  }
+
+  window.addEventListener("popstate", () => {
+    const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open")).filter(
+      (m) => m.id !== "modal-install-promo"
+    );
+    if (openModals.length > 0) {
+      const topModal = openModals[openModals.length - 1];
+      closeModal(topModal.id);
+      return;
+    }
+    if (authScreen.classList.contains("active") && authStepForm.classList.contains("active")) {
+      authStepForm.classList.remove("active");
+      authStepRole.classList.add("active");
+      authError.textContent = "";
+      return;
+    }
+    if (session && session.role === "profe") {
+      if (profeHasSelectedStudent) {
+        profeHasSelectedStudent = false;
+        localStorage.removeItem(PROFE_EDITING_KEY);
+        renderAll();
+        return;
+      }
+      if (activeProfeSection !== "alumnos") {
+        activeProfeSection = "alumnos";
+        localStorage.setItem(PROFE_SECTION_KEY, "alumnos");
+        renderAll();
+        return;
+      }
+    }
+    if (session && session.role === "admin" && activeAdminSection !== "alumnos") {
+      activeAdminSection = "alumnos";
+      localStorage.setItem(ADMIN_SECTION_KEY, "alumnos");
+      renderAdminView();
+      return;
+    }
+  });
 
   // Init
   updateTimerDisplay();
